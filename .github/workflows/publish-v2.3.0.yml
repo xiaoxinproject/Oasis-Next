@@ -16,7 +16,7 @@ jobs:
       - name: Download and verify asset
         run: |
           set -euo pipefail
-          curl -fL --retry 5 --retry-delay 3 --retry-all-errors -o app-arm64-v8a-release.apk https://aka.doubaocdn.com/s/7OZOaiZTXJ
+          curl -fL --connect-timeout 20 --max-time 300 --retry 3 --retry-delay 3 --retry-all-errors -o app-arm64-v8a-release.apk 'https://p9-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/rc/pc/super_tool/844a183c16944d67b3c4ce59e2c2c4b0.apk?lk3s=8e244e95&rcl=20261229152557DAD63A8DBE570066100B&rrcfp=cb23d0ed&x-expires=1799134088&x-signature=XKiKdtywdirZpmzu9%2FnMF2CEQRo%3D'
           ls -l app-arm64-v8a-release.apk
           test "$(stat -c '%s' app-arm64-v8a-release.apk)" = 42032848
           echo 6a0b474876f3e35675ea765c2340c9c2ec81fb988ceca8ec25f03c47884b9970  app-arm64-v8a-release.apk | sha256sum -c -
@@ -65,4 +65,5 @@ jobs:
           - `apksigner verify`：v2 签名验证通过
           - 原生库：`lib/arm64-v8a/libapp.so`、`lib/arm64-v8a/libflutter.so`
           RELEASE_NOTES_EOF
+          if gh release view v2.3.0 >/dev/null 2>&1; then echo 'Release v2.3.0 already exists'; exit 0; fi
           gh release create v2.3.0 app-arm64-v8a-release.apk --target "${{ github.sha }}" --title 'Oasis-Next v2.3.0' --notes-file release-notes.md
