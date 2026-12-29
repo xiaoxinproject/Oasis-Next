@@ -1,0 +1,68 @@
+name: publish-v2.3.0
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v2.3.0.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify asset
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors -o app-arm64-v8a-release.apk https://aka.doubaocdn.com/s/7OZOaiZTXJ
+          ls -l app-arm64-v8a-release.apk
+          test "$(stat -c '%s' app-arm64-v8a-release.apk)" = 42032848
+          echo 6a0b474876f3e35675ea765c2340c9c2ec81fb988ceca8ec25f03c47884b9970  app-arm64-v8a-release.apk | sha256sum -c -
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'RELEASE_NOTES_EOF'
+          ## Oasis-Next v2.3.0
+
+          ### 下载
+
+          - 安装包：`app-arm64-v8a-release.apk`
+          - 包名：`xiaoxin.oasis.next`
+          - 版本：`2.3.0+230`
+          - 架构：`arm64-v8a`
+          - 系统要求：Android 7.0+（minSdk 24 / targetSdk 36）
+          - 大小：42,032,848 字节（约 42.0 MB）
+          - SHA-256：`6a0b474876f3e35675ea765c2340c9c2ec81fb988ceca8ec25f03c47884b9970`
+          - 签名：debug 签名（APK Signature Scheme v2）
+
+          ### 更新内容
+
+          - 新增多账号管理与账号切换
+          - 新增本地数据备份与恢复
+          - 新增用水统计页面
+          - 新增接水提醒设置
+          - 新增关于应用页面与更新日志展示
+          - 优化客户端版本检查与更新流程
+          - 适配 Flutter 3.50+、Android 16（API 36）构建环境
+          - 修复 Dart 空安全兼容问题
+
+          ### 安装说明
+
+          - 当前安装包使用 debug 签名，仅用于测试与侧载安装；首次安装需允许「安装未知应用」。
+          - 包名已改为 `xiaoxin.oasis.next`，可与旧版 `uno.skkk.oasis` 共存安装。
+          - 本版本关闭了 R8 代码压缩，安装包体积有所增加。
+
+          ### 验证
+
+          - `flutter analyze --no-fatal-infos`：0 error（保留原有 warning）
+          - `flutter test`：91 项全部通过
+          - `aapt2 dump badging`：包名 `xiaoxin.oasis.next`、versionCode 230、versionName 2.3.0
+          - `apksigner verify`：v2 签名验证通过
+          - 原生库：`lib/arm64-v8a/libapp.so`、`lib/arm64-v8a/libflutter.so`
+          RELEASE_NOTES_EOF
+          gh release create v2.3.0 app-arm64-v8a-release.apk --target "${{ github.sha }}" --title 'Oasis-Next v2.3.0' --notes-file release-notes.md
