@@ -15,9 +15,6 @@ Oasis-Next 是基于 Flutter 重构的生活用水管理应用，提供设备管
 - **系统要求**：Android 7.0+（minSdk 24，targetSdk 36）
 - **安装包大小**：42,032,848 字节（约 42.0 MB）
 - **SHA-256**：`6a0b474876f3e35675ea765c2340c9c2ec81fb988ceca8ec25f03c47884b9970`
-
-> 当前安装包使用 debug 签名，仅用于测试与侧载安装。首次安装需允许「安装未知应用」。由于包名已改为 `xiaoxin.oasis.next`，可与旧版 `uno.skkk.oasis` 共存安装。
-
 ## 主要功能
 
 - **设备管理**：设备列表、设备详情、实时状态与常用操作
@@ -115,8 +112,6 @@ flutter build apk --release --target-platform android-arm64
 ```text
 oasis_flutter/build/app/outputs/flutter-apk/app-release.apk
 ```
-
-> 发布前请确认签名配置。仓库默认在缺少 `android/key.properties` 时回退到 debug 签名；正式分发请配置自己的 release keystore。
 
 ## 免责声明
 
