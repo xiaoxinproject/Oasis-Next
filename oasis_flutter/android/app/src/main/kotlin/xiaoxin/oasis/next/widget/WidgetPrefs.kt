@@ -1,4 +1,4 @@
-package uno.skkk.oasis.widget
+package xiaoxin.oasis.next.widget
 
 import android.content.Context
 import android.content.SharedPreferences

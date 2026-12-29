@@ -31,7 +31,7 @@ Future<bool?> showConfirmBottomSheet({
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.4),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -44,7 +44,7 @@ Future<bool?> showConfirmBottomSheet({
                   decoration: BoxDecoration(
                     color: (iconColor ?? (isDangerous 
                       ? Theme.of(context).colorScheme.error 
-                      : Theme.of(context).colorScheme.primary)).withOpacity(0.1),
+                      : Theme.of(context).colorScheme.primary)).withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -129,62 +129,76 @@ Future<T?> showMenuBottomSheet<T>({
 }) {
   return showModalBottomSheet<T>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    builder: (context) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
       ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 拖动条
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.4),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            
-            // 标题
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            
-            // 选项列表
-            ...options.map((option) => ListTile(
-              leading: Container(
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 拖动条
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 12),
                 width: 40,
-                height: 40,
+                height: 4,
                 decoration: BoxDecoration(
-                  color: option.color?.withOpacity(0.1) ?? 
-                    Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  option.icon,
-                  color: option.color ?? Theme.of(context).colorScheme.primary,
-                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              title: Text(option.title),
-              subtitle: option.subtitle != null ? Text(option.subtitle!) : null,
-              trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-              onTap: () => Navigator.pop(context, option.value),
-            )),
-            
-            const SizedBox(height: 16),
-          ],
+              
+              // 标题
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              
+              // 选项列表（可滚动，避免选项较多时底部被裁切）
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ...options.map((option) => ListTile(
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: option.color?.withValues(alpha: 0.1) ?? 
+                              Theme.of(context).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            option.icon,
+                            color: option.color ?? Theme.of(context).colorScheme.primary,
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(option.title),
+                        subtitle: option.subtitle != null ? Text(option.subtitle!) : null,
+                        trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                        onTap: () => Navigator.pop(context, option.value),
+                      )),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -302,7 +316,7 @@ class _InputBottomSheetContentState extends State<_InputBottomSheetContent> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.4),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),

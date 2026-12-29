@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/order_provider.dart';
+import 'water_stats_screen.dart';
 import '../models/api_models.dart';
 
-/// 订单页面 - 参考Kotlin的OrderFragment
+/// 订单页面（快捷状态筛选条 + 完整订单详情面板 + 平板宽屏居中适配）
 class OrderScreen extends StatefulWidget {
   const OrderScreen({super.key});
 
@@ -12,80 +14,99 @@ class OrderScreen extends StatefulWidget {
 }
 
 class _OrderScreenState extends State<OrderScreen> {
+  static const _filters = <({String label, int? status})>[
+    (label: '全部', status: null),
+    (label: '未付款', status: 1),
+    (label: '待确认', status: 2),
+    (label: '已付款', status: 3),
+    (label: '订单失败', status: 4),
+    (label: '已取消', status: 9),
+  ];
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final orderProvider = Provider.of<OrderProvider>(context, listen: false);
-      orderProvider.fetchOrders();
+      context.read<OrderProvider>().fetchOrders();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPadding =
+        screenWidth > 760 ? (screenWidth - 760) / 2 : 16.0;
 
     return Scaffold(
       body: Consumer<OrderProvider>(
-        builder: (context, orderProvider, child) {
-          return CustomScrollView(
-            slivers: [
-              // Material 3中等标题AppBar
-              SliverAppBar.medium(
-                title: const Text('订单记录'),
-                floating: false,
-                pinned: true,
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.filter_list_rounded),
-                    onPressed: () => _showFilterDialog(context),
-                    tooltip: '筛选',
-                  ),
-                ],
-              ),
-
-              // 筛选提示
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: Card(
-                    color: colorScheme.secondaryContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline_rounded,
-                            color: colorScheme.onSecondaryContainer,
-                            size: 20,
+        builder: (context, orderProvider, _) {
+          return RefreshIndicator(
+            onRefresh: orderProvider.refreshOrders,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverAppBar.medium(
+                  title: const Text('订单记录'),
+                  floating: false,
+                  pinned: true,
+                  actions: [
+                    IconButton(
+                      tooltip: '用水统计',
+                      icon: const Icon(Icons.bar_chart_rounded),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const WaterStatsScreen(),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              '当前筛选: ${_getFilterText(orderProvider.filterStatus)}',
-                              style: TextStyle(
-                                color: colorScheme.onSecondaryContainer,
-                                fontSize: 13,
-                              ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+
+                // 横向快捷状态筛选条
+                SliverToBoxAdapter(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      6,
+                      horizontalPadding,
+                      14,
+                    ),
+                    child: Row(
+                      children: [
+                        for (final item in _filters) ...[
+                          ChoiceChip(
+                            label: Text(item.label),
+                            selected: orderProvider.filterStatus == item.status,
+                            onSelected: (_) => orderProvider.fetchOrders(
+                              status: item.status,
                             ),
                           ),
+                          const SizedBox(width: 8),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
-              ),
 
-              // 订单列表
-              _buildOrderList(context, orderProvider),
-            ],
+                // 订单列表
+                _buildOrderList(context, orderProvider, horizontalPadding),
+              ],
+            ),
           );
         },
       ),
     );
   }
 
-  Widget _buildOrderList(BuildContext context, OrderProvider provider) {
+  Widget _buildOrderList(
+    BuildContext context,
+    OrderProvider provider,
+    double horizontalPadding,
+  ) {
     final colorScheme = Theme.of(context).colorScheme;
 
     if (provider.isLoading) {
@@ -104,20 +125,20 @@ class _OrderScreenState extends State<OrderScreen> {
               children: [
                 Icon(
                   Icons.error_outline_rounded,
-                  size: 64,
+                  size: 56,
                   color: colorScheme.error,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Text(
                   provider.error!,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 FilledButton.icon(
-                  onPressed: () => provider.refreshOrders(),
+                  onPressed: provider.refreshOrders,
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('重试'),
                 ),
@@ -136,15 +157,15 @@ class _OrderScreenState extends State<OrderScreen> {
             children: [
               Icon(
                 Icons.receipt_long_rounded,
-                size: 64,
+                size: 56,
                 color: colorScheme.outlineVariant,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Text(
                 '暂无订单',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                      color: colorScheme.onSurfaceVariant,
+                    ),
               ),
             ],
           ),
@@ -153,142 +174,43 @@ class _OrderScreenState extends State<OrderScreen> {
     }
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 24),
       sliver: SliverList(
-        delegate: SliverChildBuilderDelegate((context, index) {
-          // 末尾追加「加载更多」
-          if (index == provider.orders.length) {
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            if (index == provider.orders.length) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 12),
+                child: OutlinedButton.icon(
+                  onPressed:
+                      provider.isLoadingMore ? null : provider.loadMoreOrders,
+                  icon: provider.isLoadingMore
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.expand_more_rounded, size: 18),
+                  label: Text(
+                    provider.isLoadingMore
+                        ? '加载中…'
+                        : '加载更多（${provider.orders.length}/${provider.total}）',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                  ),
+                ),
+              );
+            }
+            final order = provider.orders[index];
             return Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 12),
-              child: OutlinedButton.icon(
-                onPressed:
-                    provider.isLoadingMore ? null : provider.loadMoreOrders,
-                icon: provider.isLoadingMore
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.expand_more_rounded, size: 18),
-                label: Text(
-                  provider.isLoadingMore
-                      ? '加载中…'
-                      : '加载更多（已显示 ${provider.orders.length}/${provider.total}）',
-                ),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46),
-                ),
-              ),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _OrderCard(order: order),
             );
-          }
-          final order = provider.orders[index];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _OrderCard(order: order),
-          );
-        }, childCount: provider.orders.length + (provider.hasMore ? 1 : 0)),
-      ),
-    );
-  }
-
-  void _showFilterDialog(BuildContext context) {
-    final provider = Provider.of<OrderProvider>(context, listen: false);
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('筛选订单'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _FilterOption(
-              label: '全部',
-              value: null,
-              currentValue: provider.filterStatus,
-              onTap: () {
-                Navigator.pop(context);
-                provider.fetchOrders(status: null);
-              },
-            ),
-            _FilterOption(
-              label: '未付款',
-              value: 1,
-              currentValue: provider.filterStatus,
-              onTap: () {
-                Navigator.pop(context);
-                provider.fetchOrders(status: 1);
-              },
-            ),
-            _FilterOption(
-              label: '待确认',
-              value: 2,
-              currentValue: provider.filterStatus,
-              onTap: () {
-                Navigator.pop(context);
-                provider.fetchOrders(status: 2);
-              },
-            ),
-            _FilterOption(
-              label: '已付款',
-              value: 3,
-              currentValue: provider.filterStatus,
-              onTap: () {
-                Navigator.pop(context);
-                provider.fetchOrders(status: 3);
-              },
-            ),
-            _FilterOption(
-              label: '订单失败',
-              value: 4,
-              currentValue: provider.filterStatus,
-              onTap: () {
-                Navigator.pop(context);
-                provider.fetchOrders(status: 4);
-              },
-            ),
-            _FilterOption(
-              label: '已取消',
-              value: 9,
-              currentValue: provider.filterStatus,
-              onTap: () {
-                Navigator.pop(context);
-                provider.fetchOrders(status: 9);
-              },
-            ),
-          ],
+          },
+          childCount: provider.orders.length + (provider.hasMore ? 1 : 0),
         ),
       ),
-    );
-  }
-
-  String _getFilterText(int? status) {
-    if (status == null) return '全部订单';
-    final provider = Provider.of<OrderProvider>(context, listen: false);
-    return provider.getOrderStatusText(status);
-  }
-}
-
-class _FilterOption extends StatelessWidget {
-  final String label;
-  final int? value;
-  final int? currentValue;
-  final VoidCallback onTap;
-
-  const _FilterOption({
-    required this.label,
-    required this.value,
-    required this.currentValue,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isSelected = value == currentValue;
-
-    return ListTile(
-      title: Text(label),
-      trailing: isSelected ? const Icon(Icons.check, color: Colors.blue) : null,
-      onTap: onTap,
     );
   }
 }
@@ -300,36 +222,31 @@ class _OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final statusColor = _getStatusColor(order.status);
 
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: colorScheme.outlineVariant, width: 1),
-        ),
-      ),
+    return Card(
       child: InkWell(
         onTap: () => _showOrderDetails(context),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              // 订单状态图标
               Container(
-                width: 40,
-                height: 40,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: _getStatusColor(order.status).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   _getStatusIcon(order.status),
-                  color: _getStatusColor(order.status),
-                  size: 20,
+                  color: statusColor,
+                  size: 21,
                 ),
               ),
               const SizedBox(width: 12),
-              // 订单信息
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -341,23 +258,25 @@ class _OrderCard extends StatelessWidget {
                             order.message.isNotEmpty
                                 ? order.message
                                 : '订单 #${order.id}',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w500),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           '¥${order.payment.toStringAsFixed(2)}',
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         Container(
@@ -366,17 +285,15 @@ class _OrderCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: _getStatusColor(
-                              order.status,
-                            ).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(4),
+                            color: statusColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             _getStatusText(order.status),
                             style: TextStyle(
                               fontSize: 11,
-                              color: _getStatusColor(order.status),
-                              fontWeight: FontWeight.w500,
+                              color: statusColor,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -384,8 +301,14 @@ class _OrderCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             order.createTime,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: colorScheme.onSurfaceVariant),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -393,7 +316,7 @@ class _OrderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              // 箭头
+              const SizedBox(width: 4),
               Icon(
                 Icons.chevron_right_rounded,
                 color: colorScheme.onSurfaceVariant,
@@ -406,43 +329,170 @@ class _OrderCard extends StatelessWidget {
     );
   }
 
-  // 订单状态映射：与Kotlin保持一致
-  // 1=未付款, 2=待确认, 3=已付款, 4=订单失败, 9=已取消
-  Color _getStatusColor(int status) {
+  /// 完整订单详情底部面板（修复原 TODO 未实现功能）
+  void _showOrderDetails(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final statusColor = _getStatusColor(order.status);
+    final statusText = _getStatusText(order.status);
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 顶部状态与金额
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      _getStatusIcon(order.status),
+                      color: statusColor,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '订单详情',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          statusText,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: statusColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '¥${order.payment.toStringAsFixed(2)}',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: colorScheme.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // 详情列表
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    _DetailRow(label: '订单编号', value: order.id),
+                    const Divider(height: 18),
+                    _DetailRow(
+                      label: '订单说明',
+                      value: order.message.isNotEmpty ? order.message : '—',
+                    ),
+                    const Divider(height: 18),
+                    _DetailRow(label: '订单状态', value: statusText),
+                    const Divider(height: 18),
+                    _DetailRow(
+                      label: '创建时间',
+                      value: order.createTime.isNotEmpty
+                          ? order.createTime
+                          : '—',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: order.id));
+                        Navigator.pop(sheetContext);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('已复制订单编号')),
+                        );
+                      },
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text('复制编号'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      child: const Text('关闭'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Color _getStatusColor(int status) {
     switch (status) {
-      case 1: // 未付款
+      case 1:
         return Colors.orange;
-      case 2: // 待确认
+      case 2:
         return Colors.blue;
-      case 3: // 已付款
+      case 3:
         return Colors.green;
-      case 4: // 订单失败
+      case 4:
         return Colors.red;
-      case 9: // 已取消
-        return Colors.grey;
+      case 9:
       default:
         return Colors.grey;
     }
   }
 
-  IconData _getStatusIcon(int status) {
+  static IconData _getStatusIcon(int status) {
     switch (status) {
-      case 1: // 未付款
+      case 1:
         return Icons.pending_rounded;
-      case 2: // 待确认
-        return Icons.hourglass_empty_rounded;
-      case 3: // 已付款
+      case 2:
+        return Icons.hourglass_top_rounded;
+      case 3:
         return Icons.check_circle_rounded;
-      case 4: // 订单失败
+      case 4:
         return Icons.error_rounded;
-      case 9: // 已取消
+      case 9:
         return Icons.cancel_rounded;
       default:
-        return Icons.help_outline;
+        return Icons.help_outline_rounded;
     }
   }
 
-  String _getStatusText(int status) {
+  static String _getStatusText(int status) {
     switch (status) {
       case 1:
         return '未付款';
@@ -458,11 +508,42 @@ class _OrderCard extends StatelessWidget {
         return '未知状态';
     }
   }
+}
 
-  void _showOrderDetails(BuildContext context) {
-    // TODO: 实现订单详情页面
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('订单详情功能待实现')));
+class _DetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _DetailRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SelectableText(
+            value,
+            textAlign: TextAlign.end,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

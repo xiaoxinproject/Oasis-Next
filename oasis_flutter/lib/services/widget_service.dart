@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// 原生读取用的键名必须与 `WidgetPrefs.kt` 保持一致。
 class WidgetService {
-  static const MethodChannel _channel = MethodChannel('uno.skkk.oasis/widget');
+  static const MethodChannel _channel = MethodChannel('xiaoxin.oasis.next/widget');
 
   static const String keyDeviceId = 'widget_device_id';
   static const String keyDeviceName = 'widget_device_name';

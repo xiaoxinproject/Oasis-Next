@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
+import '../utils/app_logger.dart';
 
 /// 伪装版本号的当前状态（供设置页展示）
 class ClientVersionStatus {
@@ -58,13 +59,35 @@ class ClientVersionService {
   static bool _customTouchedByUser = false;
   static DateTime? _nextAttemptAt;
 
-  static String get _effective =>
-      _custom ?? _remote ?? _cache ?? AppConfig.baselineClientVersion;
+  static int _compareVersions(String a, String b) {
+    final pa = a.split('.').map((s) => int.tryParse(s) ?? 0).toList();
+    final pb = b.split('.').map((s) => int.tryParse(s) ?? 0).toList();
+    final len = pa.length > pb.length ? pa.length : pb.length;
+    for (var i = 0; i < len; i++) {
+      final va = i < pa.length ? pa[i] : 0;
+      final vb = i < pb.length ? pb[i] : 0;
+      if (va != vb) return va.compareTo(vb);
+    }
+    return 0;
+  }
+
+  static String get _effective {
+    if (_custom != null) return _custom!;
+    var best = AppConfig.baselineClientVersion;
+    if (_cache != null && _compareVersions(_cache!, best) > 0) {
+      best = _cache!;
+    }
+    if (_remote != null && _compareVersions(_remote!, best) > 0) {
+      best = _remote!;
+    }
+    return best;
+  }
 
   static String get _source {
     if (_custom != null) return 'custom';
-    if (_remote != null) return 'remote';
-    if (_cache != null) return 'cache';
+    final effective = _effective;
+    if (_remote != null && effective == _remote) return 'remote';
+    if (_cache != null && effective == _cache) return 'cache';
     return 'baseline';
   }
 
@@ -189,7 +212,18 @@ class ClientVersionService {
         }
         _log('详情页未匹配到版本号，沿用 $_source 值: $_effective');
       } else {
-        _log('详情页抓取失败，沿用 $_source 值: $_effective');
+        _log('详情页抓取失败，尝试备用 JSON 源');
+        final fallbackVersion = await _fetchFallbackJson();
+        if (fallbackVersion != null) {
+          _remote = fallbackVersion;
+          _fetchedThisProcess = true;
+          _nextAttemptAt = null;
+          _publish();
+          await _saveCache(fallbackVersion);
+          _log('从备用 JSON 获取到原厂客户端版本号: $fallbackVersion');
+          return _effective;
+        }
+        _log('备用源也未获取到版本号，沿用 $_source 值: $_effective');
       }
     } catch (e) {
       _log('抓取版本号失败: $e，沿用 $_source 值: $_effective');
@@ -204,13 +238,38 @@ class ClientVersionService {
   /// 抓取原厂应用商店详情页 HTML，失败返回 null
   static Future<String?> _fetchHtml() async {
     final response = await http
-        .get(Uri.parse(AppConfig.clientVersionSourceUrl))
+        .get(
+          Uri.parse(AppConfig.clientVersionSourceUrl),
+          headers: const {
+            'User-Agent':
+                'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+            'Accept-Language': 'zh-CN,zh;q=0.9',
+          },
+        )
         .timeout(AppConfig.clientVersionFetchTimeout);
     if (response.statusCode != 200) {
       _log('详情页响应异常 HTTP ${response.statusCode}');
       return null;
     }
     return utf8.decode(response.bodyBytes, allowMalformed: true);
+  }
+
+  /// 备用 JSON 配置拉取（形如 {"clientVersion": "3.1.11"}）
+  static Future<String?> _fetchFallbackJson() async {
+    try {
+      final response = await http
+          .get(Uri.parse(AppConfig.clientVersionFallbackJsonUrl))
+          .timeout(AppConfig.clientVersionFetchTimeout);
+      if (response.statusCode != 200) return null;
+      final data = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+      if (data is Map) {
+        final v = data['clientVersion']?.toString().trim();
+        if (v != null && isValidVersion(v)) return v;
+      }
+    } catch (_) {
+      // 静默降级
+    }
+    return null;
   }
 
   static Future<void> _loadPrefs() async {
@@ -220,7 +279,9 @@ class ClientVersionService {
       final prefs = await SharedPreferences.getInstance();
 
       final cached = prefs.getString(AppConfig.keyClientVersion);
-      if (cached != null && isValidVersion(cached)) {
+      if (cached != null &&
+          isValidVersion(cached) &&
+          _compareVersions(cached, AppConfig.baselineClientVersion) >= 0) {
         _cache = cached;
       }
 
@@ -256,9 +317,6 @@ class ClientVersionService {
   }
 
   static void _log(String message) {
-    if (AppConfig.isDebugMode) {
-      // ignore: avoid_print
-      print('[伪装版本号] $message');
-    }
+    AppLogger.d('ClientVersion', message);
   }
 }

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// 颜色选择器对话框
+/// 颜色选择器对话框（支持 16 组精选色块 + 自定义 HEX 色值输入 + 实时预览）
 class ColorPickerDialog extends StatefulWidget {
   final Color? initialColor;
-  
-  const ColorPickerDialog({
-    super.key,
-    this.initialColor,
-  });
+
+  const ColorPickerDialog({super.key, this.initialColor});
 
   @override
   State<ColorPickerDialog> createState() => _ColorPickerDialogState();
@@ -15,136 +13,189 @@ class ColorPickerDialog extends StatefulWidget {
 
 class _ColorPickerDialogState extends State<ColorPickerDialog> {
   late Color _selectedColor;
+  late TextEditingController _hexController;
+  String? _hexError;
 
-  // 预设颜色列表
   static const List<Color> _presetColors = [
-    Color(0xFF2196F3), // 蓝色
-    Color(0xFF4CAF50), // 绿色
-    Color(0xFFF44336), // 红色
-    Color(0xFFFF9800), // 橙色
-    Color(0xFF9C27B0), // 紫色
-    Color(0xFFE91E63), // 粉色
-    Color(0xFF00BCD4), // 青色
-    Color(0xFFFFEB3B), // 黄色
-    Color(0xFF795548), // 棕色
-    Color(0xFF607D8B), // 蓝灰色
-    Color(0xFF3F51B5), // 靛蓝色
-    Color(0xFF009688), // 蓝绿色
-    Color(0xFFFF5722), // 深橙色
-    Color(0xFF8BC34A), // 浅绿色
-    Color(0xFFCDDC39), // 酸橙色
-    Color(0xFFFFC107), // 琥珀色
+    Color(0xFF0284C7), // 海洋蓝
+    Color(0xFF0D9488), // 翡翠青
+    Color(0xFF4F46E5), // 星夜靛
+    Color(0xFF10B981), // 薄荷绿
+    Color(0xFFF97316), // 珊瑚橙
+    Color(0xFF7C3AED), // 暮光紫
+    Color(0xFFE11D48), // 玫瑰粉
+    Color(0xFF475569), // 石墨灰
+    Color(0xFF2196F3), // 天空蓝
+    Color(0xFF00BCD4), // 湖青
+    Color(0xFF22C55E), // 翠绿
+    Color(0xFFEAB308), // 琥珀黄
+    Color(0xFFEF4444), // 绯红
+    Color(0xFFEC4899), // 樱花粉
+    Color(0xFF8B5CF6), // 薰衣草
+    Color(0xFF64748B), // 岩石灰
   ];
 
   @override
   void initState() {
     super.initState();
-    _selectedColor = widget.initialColor ?? _presetColors[0];
+    _selectedColor = widget.initialColor ?? _presetColors.first;
+    _hexController = TextEditingController(text: _toHex(_selectedColor));
+  }
+
+  @override
+  void dispose() {
+    _hexController.dispose();
+    super.dispose();
+  }
+
+  String _toHex(Color c) {
+    final rgb = c.toARGB32() & 0x00FFFFFF;
+    return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  }
+
+  void _onHexChanged(String value) {
+    final cleaned = value.trim().replaceAll('#', '');
+    if (cleaned.length == 6 && RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(cleaned)) {
+      final parsed = int.parse('FF$cleaned', radix: 16);
+      setState(() {
+        _selectedColor = Color(parsed);
+        _hexError = null;
+      });
+    } else if (cleaned.isNotEmpty) {
+      setState(() => _hexError = '请输入 6 位十六进制色值');
+    } else {
+      setState(() => _hexError = null);
+    }
+  }
+
+  void _pickColor(Color color) {
+    setState(() {
+      _selectedColor = color;
+      _hexError = null;
+      _hexController.text = _toHex(color);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final onPreview =
+        _selectedColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white;
+    final theme = Theme.of(context);
 
     return AlertDialog(
-      title: const Text('选择主题颜色'),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 当前选中的颜色预览
-            Container(
-              width: double.infinity,
-              height: 80,
-              decoration: BoxDecoration(
-                color: _selectedColor,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: colorScheme.outline,
-                  width: 2,
+      title: const Text('自定义主题色'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 实时预览
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: double.infinity,
+                height: 76,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      _selectedColor,
+                      Color.lerp(_selectedColor, Colors.black, 0.16)!,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              ),
-              child: Center(
+                alignment: Alignment.center,
                 child: Text(
-                  '预览效果',
+                  _toHex(_selectedColor),
                   style: TextStyle(
-                    color: _selectedColor.computeLuminance() > 0.5 
-                        ? Colors.black 
-                        : Colors.white,
+                    color: onPreview,
                     fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            
-            // 颜色选项
-            Text(
-              '选择预设颜色',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: 16),
+
+              // HEX 输入框
+              TextField(
+                controller: _hexController,
+                onChanged: _onHexChanged,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(7),
+                  FilteringTextInputFormatter.allow(RegExp(r'[#0-9a-fA-F]')),
+                ],
+                decoration: InputDecoration(
+                  labelText: 'HEX 色值',
+                  hintText: '#0284C7',
+                  errorText: _hexError,
+                  prefixIcon: const Icon(Icons.tag_rounded, size: 20),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            
-            // 颜色网格
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 8,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
+              const SizedBox(height: 16),
+
+              Text(
+                '精选色板',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-              itemCount: _presetColors.length,
-              itemBuilder: (context, index) {
-                final color = _presetColors[index];
-                // ignore: deprecated_member_use
-                final isSelected = color.value == _selectedColor.value;
-                
-                return InkWell(
-                  onTap: () {
-                    setState(() {
-                      _selectedColor = color;
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isSelected ? Colors.white : Colors.transparent,
-                        width: 3,
+              const SizedBox(height: 12),
+
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: _presetColors.map((color) {
+                  final isSelected =
+                      color.toARGB32() == _selectedColor.toARGB32();
+                  final checkColor = color.computeLuminance() > 0.5
+                      ? Colors.black87
+                      : Colors.white;
+                  return Semantics(
+                    label: '选择颜色 ${_toHex(color)}',
+                    selected: isSelected,
+                    button: true,
+                    child: InkWell(
+                      onTap: () => _pickColor(color),
+                      customBorder: const CircleBorder(),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected
+                                ? theme.colorScheme.onSurface
+                                : Colors.black.withValues(alpha: 0.08),
+                            width: isSelected ? 2.5 : 1,
+                          ),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: color.withValues(alpha: 0.45),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: isSelected
+                            ? Icon(Icons.check_rounded,
+                                color: checkColor, size: 20)
+                            : null,
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                // ignore: deprecated_member_use
-                                color: color.withOpacity(0.5),
-                                blurRadius: 8,
-                                spreadRadius: 2,
-                              ),
-                            ]
-                          : null,
                     ),
-                    child: isSelected
-                        ? Icon(
-                            Icons.check,
-                            color: color.computeLuminance() > 0.5 
-                                ? Colors.black 
-                                : Colors.white,
-                            size: 20,
-                          )
-                        : null,
-                  ),
-                );
-              },
-            ),
-          ],
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -153,15 +204,16 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
           child: const Text('取消'),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, _selectedColor),
-          child: const Text('确定'),
+          onPressed: _hexError == null
+              ? () => Navigator.pop(context, _selectedColor)
+              : null,
+          child: const Text('应用'),
         ),
       ],
     );
   }
 }
 
-/// 显示颜色选择器对话框
 Future<Color?> showColorPickerDialog(
   BuildContext context, {
   Color? initialColor,

@@ -1,5 +1,5 @@
 name: oasis_flutter
-description: "Oasis - 生活用水管理应用 (Life Water Management App)."
+description: "Oasis-Next - 生活用水管理应用 (arm64-v8a Edition)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -17,9 +17,8 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
 # Flutter --split-per-abi 会为每个架构添加 2000 偏移
-# 版本码 212 → armeabi-v7a: 1212, arm64-v8a: 2212, x86_64: 4212
-# 更新检查基于 versionName (2.1.2) 而非 versionCode，所以不受影响
-version: 2.1.2+212
+# 仅构建 arm64-v8a 架构，版本码 230，版本名 2.3.0
+version: 2.3.0+230
 
 environment:
   sdk: ^3.9.2
@@ -81,7 +80,7 @@ dependencies:
   permission_handler: ^12.0.1
   
   # Date and time
-  intl: ^0.19.0
+  intl: ^0.20.3
   
   # Animations
   animations: ^2.0.11

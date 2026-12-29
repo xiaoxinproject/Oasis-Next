@@ -3,6 +3,7 @@ import java.io.FileInputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -18,21 +19,13 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "uno.skkk.oasis"
+    namespace = "xiaoxin.oasis.next"
     compileSdk = 36  // Android 16 - API 36 (required by plugins)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
-    }
-
-    kotlinOptions {
-        jvmTarget = "21"
-    }
-
-    kotlin {
-        jvmToolchain(21)
     }
 
     buildFeatures {
@@ -50,9 +43,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "uno.skkk.oasis"
+        applicationId = "xiaoxin.oasis.next"
         minSdk = 24
         targetSdk = 36  // Android 16
+
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
         
         // 版本号由 Flutter 管理（pubspec.yaml）
         versionCode = flutter.versionCode
@@ -64,9 +61,29 @@ android {
     }
 
     buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("release")
+        getByName("release") {
+            // 关闭 R8 激进裁切并挂载 ProGuard 规则，防止 mobile_scanner / ML Kit / CameraX 被误删导致 getClass() NPE
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            val hasReleaseKey = keystorePropertiesFile.exists() &&
+                !keystoreProperties.getProperty("storeFile").isNullOrBlank()
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_21)
     }
 }
 

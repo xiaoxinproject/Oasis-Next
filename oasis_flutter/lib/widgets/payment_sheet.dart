@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// 显示支付方式底部弹窗（充值使用）
 Future<void> showPaymentSheet({
@@ -56,7 +55,7 @@ class PaymentBottomSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -108,20 +107,6 @@ class PaymentBottomSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 _showQRCode(context, '微信', 'assets/images/wechat_qr.png', Colors.green);
-              },
-            ),
-            
-            const Divider(height: 1),
-            
-            _PaymentOption(
-              title: 'Buy Me a Coffee',
-              subtitle: 'Support via Buymeacoffee',
-              icon: Icons.coffee_rounded,
-              color: Colors.amber.shade700,
-              imagePath: '',
-              onTap: () {
-                Navigator.pop(context);
-                _launchBuyMeACoffee();
               },
             ),
             
@@ -185,7 +170,7 @@ class PaymentBottomSheet extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: color.withOpacity(0.2),
+                    color: color.withValues(alpha: 0.2),
                     width: 2,
                   ),
                 ),
@@ -240,7 +225,7 @@ class PaymentBottomSheet extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -266,12 +251,6 @@ class PaymentBottomSheet extends StatelessWidget {
     );
   }
 
-  static void _launchBuyMeACoffee() async {
-    final url = Uri.parse('https://buymeacoffee.com/skkk');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    }
-  }
 }
 
 /// 支付选项组件
@@ -299,7 +278,7 @@ class _PaymentOption extends StatelessWidget {
         width: 48,
         height: 48,
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, color: color, size: 24),
@@ -368,7 +347,7 @@ class _RechargePaymentSheetState extends State<_RechargePaymentSheet> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -441,7 +420,7 @@ class _RechargePaymentSheetState extends State<_RechargePaymentSheet> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: option.color.withOpacity(0.1),
+                        color: option.color.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(

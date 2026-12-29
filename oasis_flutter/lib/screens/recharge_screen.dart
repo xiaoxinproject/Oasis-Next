@@ -83,7 +83,10 @@ class _RechargeScreenState extends State<RechargeScreen> {
         title: const Text('钱包充值'),
       ),
       body: SingleChildScrollView(
-        child: Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 钱包选择区域
@@ -144,6 +147,8 @@ class _RechargeScreenState extends State<RechargeScreen> {
 
             const SizedBox(height: 16),
           ],
+        ),
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -206,10 +211,10 @@ class _RechargeScreenState extends State<RechargeScreen> {
           padding: const EdgeInsets.all(12),
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: colorScheme.secondaryContainer.withOpacity(0.5),
+            color: colorScheme.secondaryContainer.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: colorScheme.secondary.withOpacity(0.3),
+              color: colorScheme.secondary.withValues(alpha: 0.3),
             ),
           ),
           child: Row(
@@ -342,7 +347,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
               Icon(
                 Icons.shopping_cart_outlined,
                 size: 64,
-                color: colorScheme.onSurfaceVariant.withOpacity(0.5),
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
               ),
               const SizedBox(height: 16),
               Text(
@@ -411,7 +416,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
                       child: const Text(
                         '活动',
                         style: TextStyle(
-                          fontSize: 8,
+                          fontSize: 11,
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
@@ -438,13 +443,13 @@ class _RechargeScreenState extends State<RechargeScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.1),
+                        color: Colors.red.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(3),
                       ),
                       child: Text(
                         '+¥${product.discountAmount!.toStringAsFixed(0)}',
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           color: Colors.red,
                           fontWeight: FontWeight.bold,
                         ),

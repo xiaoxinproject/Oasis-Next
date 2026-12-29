@@ -23,7 +23,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="Oasis"
+        android:label="Oasis-Next"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -72,7 +72,7 @@
             android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="uno.skkk.oasis.widget.ACTION_WIDGET_START" />
+                <action android:name="xiaoxin.oasis.next.widget.ACTION_WIDGET_START" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

@@ -196,9 +196,14 @@ class _WalletScreenState extends State<WalletScreen> {
                 ],
               ),
               
-              // 内容
+              // 内容（宽屏居中限宽）
               SliverPadding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.symmetric(
+                  horizontal: MediaQuery.sizeOf(context).width > 760
+                      ? (MediaQuery.sizeOf(context).width - 760) / 2
+                      : 16.0,
+                  vertical: 16.0,
+                ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     // 余额卡片
@@ -676,6 +681,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                           fontWeight: FontWeight.bold,
                                           color: colorScheme.onPrimaryContainer,
                                           letterSpacing: -1,
+                                          fontFeatures: const [FontFeature.tabularFigures()],
                                         ),
                                   ),
                                 ),
@@ -771,8 +777,9 @@ class _WalletScreenState extends State<WalletScreen> {
                 child: ReorderableListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   itemCount: ids.length,
-                  onReorderItem: (oldIndex, newIndex) {
+                  onReorder: (oldIndex, newIndex) {
                     setSheetState(() {
+                      if (newIndex > oldIndex) newIndex -= 1;
                       final moved = ids.removeAt(oldIndex);
                       ids.insert(newIndex, moved);
                     });
@@ -886,7 +893,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

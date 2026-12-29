@@ -92,11 +92,11 @@ void main() {
 
     test('抓取失败时回退到本地缓存', () async {
       SharedPreferences.setMockInitialValues({
-        AppConfig.keyClientVersion: '3.1.0',
+        AppConfig.keyClientVersion: '3.1.12',
       });
       ClientVersionService.htmlFetcherForTest = () async => null;
 
-      expect(await ClientVersionService.resolve(), '3.1.0');
+      expect(await ClientVersionService.resolve(), '3.1.12');
       expect(ClientVersionService.statusNotifier.value.source, 'cache');
     });
 

@@ -10,12 +10,14 @@ class ScoreLogEntry {
   final String title;
   final bool success;
   final int gained;
+  final String message;
 
   const ScoreLogEntry({
     required this.time,
     required this.title,
     required this.success,
     this.gained = 0,
+    this.message = '',
   });
 }
 
@@ -43,6 +45,10 @@ class ScoreProvider extends ChangeNotifier {
   bool _isLoadingMoreRecords = false;
   int _recordPage = 0;
   int _recordTotal = 0;
+  bool _autoRunning = false;
+  bool _stopAutoRequested = false;
+  String _autoStatus = '';
+  int _autoCompleted = 0;
 
   ScoreOverview get overview => _overview;
   List<ScoreRecord> get records => _records;
@@ -64,6 +70,14 @@ class ScoreProvider extends ChangeNotifier {
   bool get hasMoreRecords => _records.length < _recordTotal;
 
   bool get isLoadingMoreRecords => _isLoadingMoreRecords;
+  bool get isAutoRunning => _autoRunning;
+  String get autoStatus => _autoStatus;
+  int get autoCompleted => _autoCompleted;
+
+  int get totalRemainingTasks => executableMissions.fold<int>(
+        0,
+        (sum, m) => sum + remainingCount(m),
+      );
 
   /// 冷却剩余时间，null 表示可以提交
   Duration? get cooldownRemaining {
@@ -188,6 +202,7 @@ class ScoreProvider extends ChangeNotifier {
         time: DateTime.now(),
         title: '积分兑换${walletName.isEmpty ? '' : ' → $walletName'}',
         success: result.success,
+        message: result.message,
       ),
     );
     if (_logs.length > 100) _logs.removeLast();
@@ -229,6 +244,7 @@ class ScoreProvider extends ChangeNotifier {
         title: title,
         success: result.success,
         gained: result.gained,
+        message: result.message,
       ),
     );
     if (_logs.length > 100) _logs.removeLast();
@@ -265,6 +281,63 @@ class ScoreProvider extends ChangeNotifier {
       _recordError('加载更多积分明细失败: $e');
     } finally {
       _isLoadingMoreRecords = false;
+      notifyListeners();
+    }
+  }
+
+  /// 停止自动队列执行
+  void stopAutoQueue() {
+    if (!_autoRunning) return;
+    _stopAutoRequested = true;
+    _autoStatus = '正在停止…';
+    notifyListeners();
+  }
+
+  /// 一键按 30 秒间隔自动执行所有剩余积分任务
+  Future<void> startAutoQueue() async {
+    if (_autoRunning) return;
+    _autoRunning = true;
+    _stopAutoRequested = false;
+    _autoCompleted = 0;
+    _autoStatus = '准备执行任务…';
+    notifyListeners();
+
+    try {
+      while (!_stopAutoRequested) {
+        final nextMission = executableMissions.cast<ScoreMission?>().firstWhere(
+              (m) => m != null && remainingCount(m) > 0,
+              orElse: () => null,
+            );
+        if (nextMission == null) {
+          _autoStatus = '所有任务已执行完成';
+          break;
+        }
+
+        final wait = cooldownRemaining;
+        if (wait != null) {
+          var leftSec = wait.inSeconds + 1;
+          while (leftSec > 0 && !_stopAutoRequested) {
+            _autoStatus = '冷却中，${leftSec}s 后执行「${nextMission.name}」';
+            notifyListeners();
+            await Future<void>.delayed(const Duration(seconds: 1));
+            leftSec--;
+          }
+          if (_stopAutoRequested) break;
+        }
+
+        _autoStatus = '正在执行「${nextMission.name}」…';
+        notifyListeners();
+        final result = await runMission(nextMission);
+        if (result.success) {
+          _autoCompleted++;
+          _autoStatus = '已完成 $_autoCompleted 次';
+        } else {
+          _autoStatus = '已停止：${result.message}';
+          break;
+        }
+      }
+    } finally {
+      _autoRunning = false;
       notifyListeners();
     }
   }

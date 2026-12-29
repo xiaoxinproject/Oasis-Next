@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 /// 应用配置类
 class AppConfig {
   // 应用信息
-  static const String appName = 'Oasis';
-  static const String packageName = 'uno.skkk.oasis';
+  static const String appName = 'Oasis-Next';
+  static const String packageName = 'xiaoxin.oasis.next';
 
   // API 配置
   static const String apiBaseUrl = 'https://i.ilife798.com/';
@@ -16,6 +16,10 @@ class AppConfig {
   static const String clientVersionSourceUrl =
       'https://app.mi.com/details?id=com.cloudora.android';
 
+  /// 备用伪装版本号 JSON 配置地址（可选热更新）
+  static const String clientVersionFallbackJsonUrl =
+      'https://raw.githubusercontent.com/xiaoxinproject/Oasis-Next/main/client_version.json';
+
   /// 从详情页 HTML 中提取版本号的表达式
   static const String clientVersionPattern =
       r'版本号\s*</div>\s*<div[^>]*>\s*([0-9]+(?:\.[0-9]+){1,3})';
@@ -25,7 +29,7 @@ class AppConfig {
   /// 必须是 3.1.10 —— 服务端从 3.1.10 起启用了新的登录签名协议，低于这个
   /// 版本号会被判定为「请升级最新版应用」。抓取失败时宁可冒充 3.1.10，
   /// 也不能退回 3.1.9。
-  static const String baselineClientVersion = '3.1.10';
+  static const String baselineClientVersion = '3.1.11';
 
   /// 单次抓取的超时时间
   static const Duration clientVersionFetchTimeout = Duration(seconds: 5);
@@ -81,6 +85,6 @@ class AppConfig {
   // 缓存配置
   static const Duration cacheExpiry = Duration(hours: 24);
 
-  // 日志开关（按当前需求：release 保留日志）
-  static const bool isDebugMode = true;
+  // 日志开关（Release 默认关闭，可在设置页手动开启脱敏调试日志）
+  static const bool isDebugMode = false;
 }

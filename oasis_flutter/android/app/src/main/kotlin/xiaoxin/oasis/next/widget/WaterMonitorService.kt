@@ -1,4 +1,4 @@
-package uno.skkk.oasis.widget
+package xiaoxin.oasis.next.widget
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -17,8 +17,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
-import uno.skkk.oasis.MainActivity
-import uno.skkk.oasis.R
+import xiaoxin.oasis.next.MainActivity
+import xiaoxin.oasis.next.R
 
 /**
  * 接水监测服务。
@@ -36,7 +36,7 @@ class WaterMonitorService : Service() {
     companion object {
         private const val TAG = "OasisWater"
 
-        private const val ACTION_START = "uno.skkk.oasis.widget.ACTION_MONITOR_START"
+        private const val ACTION_START = "xiaoxin.oasis.next.widget.ACTION_MONITOR_START"
 
         private const val EXTRA_DEVICE_ID = "extra_device_id"
 
@@ -103,7 +103,7 @@ class WaterMonitorService : Service() {
         fun requestStop(context: Context) {
             context.startService(
                 Intent(context, WaterMonitorService::class.java).apply {
-                    action = "uno.skkk.oasis.widget.ACTION_MONITOR_STOP"
+                    action = "xiaoxin.oasis.next.widget.ACTION_MONITOR_STOP"
                 }
             )
         }
@@ -157,7 +157,7 @@ class WaterMonitorService : Service() {
         )
 
         val action = intent?.action
-        if (action == "uno.skkk.oasis.widget.ACTION_MONITOR_STOP") {
+        if (action == "xiaoxin.oasis.next.widget.ACTION_MONITOR_STOP") {
             cancelled = true
             finishSilently()
             return START_NOT_STICKY

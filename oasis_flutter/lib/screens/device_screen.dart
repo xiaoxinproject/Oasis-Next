@@ -141,6 +141,7 @@ class _DeviceScreenState extends State<DeviceScreen>
 
           // 同步更新设备列表，避免延迟
           if (_lastDevicesVersion != deviceProvider.devicesVersion ||
+              _lastNotesVersion != deviceProvider.notesVersion ||
               _lastGroupsVersion != deviceProvider.groupsVersion) {
             _allDevices = currentDevices;
             _lastDevicesVersion = deviceProvider.devicesVersion;
@@ -286,20 +287,51 @@ class _DeviceScreenState extends State<DeviceScreen>
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.all(16),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final device = displayDevices[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _buildDeviceCard(
-                          context,
-                          device,
-                          deviceProvider,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  sliver: MediaQuery.sizeOf(context).width >= 760
+                      ? SliverGrid(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount:
+                                MediaQuery.sizeOf(context).width >= 1120
+                                    ? 3
+                                    : 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            mainAxisExtent: 204,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final device = displayDevices[index];
+                              return RepaintBoundary(
+                                child: _buildDeviceCard(
+                                  context,
+                                  device,
+                                  deviceProvider,
+                                ),
+                              );
+                            },
+                            childCount: displayDevices.length,
+                          ),
+                        )
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final device = displayDevices[index];
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: RepaintBoundary(
+                                  child: _buildDeviceCard(
+                                    context,
+                                    device,
+                                    deviceProvider,
+                                  ),
+                                ),
+                              );
+                            },
+                            childCount: displayDevices.length,
+                          ),
                         ),
-                      );
-                    }, childCount: displayDevices.length),
-                  ),
                 ),
             ],
           );
@@ -534,6 +566,7 @@ class _DeviceScreenState extends State<DeviceScreen>
   /// 复制设备ID到剪贴板
   Future<void> _copyDeviceId(BuildContext context, String deviceId) async {
     try {
+      HapticFeedback.lightImpact();
       await Clipboard.setData(ClipboardData(text: deviceId));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -916,7 +949,7 @@ class _DeviceScreenState extends State<DeviceScreen>
     final secondaryName = note.isNotEmpty ? (device.name ?? device.id) : null;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.zero,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),

@@ -47,7 +47,7 @@ class UpdateInfo {
 
 /// GitHub更新检查器 - 对应Kotlin的GitHubUpdateChecker
 class GitHubUpdateChecker {
-  static const String _repoPath = 'Kou-JunHao/Oasis-App';
+  static const String _repoPath = 'xiaoxinproject/Oasis-Next';
 
   /// 检查更新
   static Future<UpdateInfo?> checkForUpdates() async {

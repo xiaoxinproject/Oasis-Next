@@ -1,4 +1,4 @@
-package uno.skkk.oasis
+package xiaoxin.oasis.next
 
 import android.content.Intent
 import android.net.Uri
@@ -8,11 +8,11 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
-import uno.skkk.oasis.widget.WidgetBridge
+import xiaoxin.oasis.next.widget.WidgetBridge
 
 class MainActivity : FlutterActivity() {
-    private val CHANNEL = "uno.skkk.oasis/apk_installer"
-    private val BUILD_INFO_CHANNEL = "uno.skkk.oasis/build_info"
+    private val CHANNEL = "xiaoxin.oasis.next/apk_installer"
+    private val BUILD_INFO_CHANNEL = "xiaoxin.oasis.next/build_info"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

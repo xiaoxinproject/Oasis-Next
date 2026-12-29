@@ -1,4 +1,4 @@
-package uno.skkk.oasis.widget
+package xiaoxin.oasis.next.widget
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -15,7 +15,7 @@ class WidgetBridge(private val context: Context, private val channel: MethodChan
     MethodChannel.MethodCallHandler {
 
     companion object {
-        const val CHANNEL_NAME = "uno.skkk.oasis/widget"
+        const val CHANNEL_NAME = "xiaoxin.oasis.next/widget"
     }
 
     private val prefs: SharedPreferences =

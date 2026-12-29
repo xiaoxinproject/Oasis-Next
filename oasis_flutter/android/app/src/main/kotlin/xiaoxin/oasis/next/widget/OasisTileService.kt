@@ -1,4 +1,4 @@
-package uno.skkk.oasis.widget
+package xiaoxin.oasis.next.widget
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -9,8 +9,8 @@ import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.widget.Toast
-import uno.skkk.oasis.MainActivity
-import uno.skkk.oasis.R
+import xiaoxin.oasis.next.MainActivity
+import xiaoxin.oasis.next.R
 
 /**
  * 快捷设置磁贴：下拉通知栏点一下就启动默认设备。

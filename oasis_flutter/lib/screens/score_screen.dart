@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/api_models.dart';
@@ -251,13 +252,73 @@ class _ScoreScreenState extends State<ScoreScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            '积分任务（${missions.length}）',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+          child: Row(
+            children: [
+              Text(
+                '积分任务（${missions.length}）',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Spacer(),
+              if (provider.isAutoRunning)
+                TextButton.icon(
+                  onPressed: provider.stopAutoQueue,
+                  icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                  label: const Text('停止'),
+                )
+              else if (provider.totalRemainingTasks > 0)
+                TextButton.icon(
+                  onPressed: provider.isSubmitting
+                      ? null
+                      : () {
+                          HapticFeedback.lightImpact();
+                          provider.startAutoQueue();
+                        },
+                  icon: const Icon(Icons.playlist_play_rounded, size: 18),
+                  label: const Text('自动执行'),
+                ),
+            ],
           ),
         ),
+        if (provider.isAutoRunning || provider.autoStatus.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Card(
+              color: theme.colorScheme.secondaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  children: [
+                    if (provider.isAutoRunning)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 10),
+                        child: SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        provider.autoStatus,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (missions.isEmpty)
           Card(
             child: ListTile(
@@ -322,6 +383,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
   Future<void> _handleMission(ScoreProvider provider, ScoreMission mission) async {
     final result = await provider.runMission(mission);
     if (!mounted) return;
+    if (result.success) {
+      HapticFeedback.lightImpact();
+    }
     _toast(result.success
         ? '${mission.name} 完成${result.gained > 0 ? ' +${result.gained} 分' : ''}'
         : result.message);
@@ -374,7 +438,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
         color: entry.success ? Colors.green : colorScheme.error,
       ),
       title: Text(entry.title),
-      subtitle: Text(_formatTime(entry.time)),
+      subtitle: Text(
+        entry.message.isNotEmpty
+            ? '${_formatTime(entry.time)} · ${entry.message}'
+            : _formatTime(entry.time),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: Text(
         entry.success
             ? (entry.gained > 0 ? '+${entry.gained}' : '成功')

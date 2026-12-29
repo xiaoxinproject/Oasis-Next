@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Oasis</string>
+    <string name="app_name">Oasis-Next</string>
 
     <!-- 桌面小部件 -->
     <string name="widget_label">接水控制</string>

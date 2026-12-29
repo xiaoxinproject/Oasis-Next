@@ -1,4 +1,4 @@
-package uno.skkk.oasis.widget
+package xiaoxin.oasis.next.widget
 
 import android.util.Log
 
@@ -10,8 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
-import uno.skkk.oasis.MainActivity
-import uno.skkk.oasis.R
+import xiaoxin.oasis.next.MainActivity
+import xiaoxin.oasis.next.R
 
 /**
  * 接水控制桌面小部件。
@@ -26,7 +26,7 @@ class OasisWidgetProvider : AppWidgetProvider() {
 
     companion object {
         /** 小部件按钮广播 */
-        const val ACTION_START = "uno.skkk.oasis.widget.ACTION_WIDGET_START"
+        const val ACTION_START = "xiaoxin.oasis.next.widget.ACTION_WIDGET_START"
 
         /**
          * 刷新所有已添加的小部件。

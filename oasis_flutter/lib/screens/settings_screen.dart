@@ -11,11 +11,17 @@ import '../services/update_service.dart';
 import '../utils/github_update_checker.dart';
 import '../utils/github_mirror_config.dart';
 import '../utils/apk_installer.dart';
-import '../widgets/color_picker_dialog.dart';
+import '../widgets/brand_logo_mark.dart';
+import '../services/backup_service.dart';
+import '../utils/app_logger.dart';
+import '../widgets/settings_about_dialog.dart';
+import 'accounts_screen.dart';
+import 'appearance_settings_screen.dart';
+import 'reminder_settings_screen.dart';
+import 'water_stats_screen.dart';
 import '../widgets/payment_sheet.dart';
 import '../widgets/bottom_sheet_helper.dart';
 import 'login_screen.dart';
-import 'open_source_licenses_screen.dart';
 
 /// 设置页面 - Material 3风格，完整功能实现
 class SettingsScreen extends StatefulWidget {
@@ -26,7 +32,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAliveClientMixin {
-  String _appVersion = '1.0.0';
+  String _appVersion = '2.2.0';
   String _buildDate = 'Unknown';
   String _buildNumber = '';
   bool _isCheckingUpdate = false;
@@ -62,7 +68,7 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
       // 从原生代码获取构建时间戳
       String buildTimestamp = '';
       try {
-        const platform = MethodChannel('uno.skkk.oasis/build_info');
+        const platform = MethodChannel('xiaoxin.oasis.next/build_info');
         buildTimestamp = await platform.invokeMethod('getBuildTimestamp');
         debugPrint('✓ 成功获取构建时间戳: $buildTimestamp');
       } catch (e) {
@@ -168,7 +174,7 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -469,7 +475,7 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -581,7 +587,7 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -590,7 +596,7 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.1),
+                    color: Colors.green.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -640,131 +646,115 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
 
   /// 显示应用信息对话框
   void _showAppInfoDialog() {
-    final colorScheme = Theme.of(context).colorScheme;
-    
-    showModalBottomSheet(
+    showSettingsAboutDialog(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          bottom: true,
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 24,
-              right: 24,
-              top: 24,
-              bottom: 24 + MediaQuery.of(context).padding.bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 拖动条
-                Container(
-                  margin: const EdgeInsets.only(bottom: 20),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withOpacity(0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                // 应用图标和标题
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(
-                    Icons.water_drop_rounded,
-                    color: colorScheme.onPrimaryContainer,
-                    size: 56,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Oasis App',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '生活用水管理应用',
-                  style: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                // 信息列表
-                Container(
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      _InfoRow(icon: Icons.info_outline_rounded, label: '版本号', value: _appVersion),
-                      const Divider(height: 16),
-                      _InfoRow(icon: Icons.tag_rounded, label: '构建号', value: _buildNumber.isNotEmpty ? _buildNumber : 'Unknown'),
-                      const Divider(height: 16),
-                      _InfoRow(icon: Icons.calendar_today_rounded, label: '构建时间', value: _buildDate),
-                      const Divider(height: 16),
-                      _InfoRow(icon: Icons.code_rounded, label: '框架', value: 'Flutter'),
-                      const Divider(height: 16),
-                      _InfoRow(icon: Icons.person_outline_rounded, label: '作者', value: 'Kou-JunHao'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                // 按钮
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          _openGitHub();
-                        },
-                        icon: const Icon(Icons.code_rounded, size: 20),
-                        label: const Text('GitHub'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.check_rounded, size: 20),
-                        label: const Text('确定'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      appVersion: _appVersion,
+      buildNumber: _buildNumber,
+      buildDate: _buildDate,
     );
   }
 
-  /// 打开GitHub页面
-  Future<void> _openGitHub() async {
-    final uri = Uri.parse('https://github.com/Kou-JunHao/Oasis-App');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        _showErrorSnackBar('无法打开浏览器，请手动访问项目地址');
-      }
-    }
+  /// 本地数据备份与恢复弹窗（不含登录 Token）
+  Future<void> _showBackupRestoreDialog() async {
+    final controller = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('备份与恢复'),
+        content: SizedBox(
+          width: 360,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '包含设备备注、置顶、分组、外观与提醒设置（不含登录凭据）。',
+                style: TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                maxLines: 5,
+                decoration: const InputDecoration(
+                  hintText: '粘贴备份 JSON 内容以恢复…',
+                  border: OutlineInputBorder(),
+                ),
+                style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              final json = await BackupService.exportJson();
+              await Clipboard.setData(ClipboardData(text: json));
+              if (!mounted) return;
+              Navigator.pop(ctx);
+              _showSuccessSnackBar('已复制配置备份 JSON 到剪贴板');
+            },
+            child: const Text('导出复制'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              try {
+                final count = await BackupService.importJson(controller.text);
+                if (!mounted) return;
+                Navigator.pop(ctx);
+                _showSuccessSnackBar('已恢复 $count 项本地配置，重启应用生效');
+              } catch (e) {
+                if (!mounted) return;
+                _showErrorSnackBar('恢复失败：$e');
+              }
+            },
+            child: const Text('导入恢复'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+  }
+
+  /// 调试日志查看与导出弹窗
+  Future<void> _showDebugLogDialog() async {
+    final content = AppLogger.exportLogs();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('调试日志（${AppLogger.logCount} 条）'),
+        content: SizedBox(
+          width: 380,
+          height: 280,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              content.isEmpty ? '暂无日志（开启调试日志后将自动记录脱敏请求）' : content,
+              style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              AppLogger.clear();
+              Navigator.pop(ctx);
+              _showSuccessSnackBar('日志已清空');
+            },
+            child: const Text('清空'),
+          ),
+          FilledButton.tonal(
+            onPressed: content.isEmpty
+                ? null
+                : () async {
+                    await Clipboard.setData(ClipboardData(text: content));
+                    if (!mounted) return;
+                    Navigator.pop(ctx);
+                    _showSuccessSnackBar('脱敏日志已复制');
+                  },
+            child: const Text('复制'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 显示镜像源选择对话框
@@ -808,7 +798,7 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -1070,18 +1060,6 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
     }
   }
 
-  /// 打开Buy Me a Coffee
-  Future<void> _openBuyMeACoffee() async {
-    final uri = Uri.parse('https://buymeacoffee.com/skkk');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        _showErrorSnackBar('无法打开浏览器');
-      }
-    }
-  }
-
   /// 设置伪装版本号（请求头 versioncode / User-Agent 冒称的原厂版本）
   Future<void> _showClientVersionDialog(ClientVersionStatus status) async {
     final isCustom = status.source == 'custom';
@@ -1200,56 +1178,106 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                 // 用户信息卡片
                 _UserInfoCard(
                   user: authProvider.user,
-                  onTap: () {
-                    // TODO: 跳转到个人信息页面
-                  },
+                  onTap: () => _showAccountDetailSheet(context, authProvider.user),
                 ),
                 const SizedBox(height: 16),
 
-                // 外观设置
+                // 外观设置（进入独立小新题库式外观设置页）
                 _SectionHeader(title: '外观设置'),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: Icon(Icons.palette_rounded, color: colorScheme.primary),
+                    title: const Text('外观与主题'),
+                    subtitle: Text(
+                      '${themeProvider.summaryLabel} · ${themeProvider.surfaceStyle.label} · ${(themeProvider.fontScale * 100).round()}%',
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: themeProvider.effectiveSeedColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: colorScheme.outlineVariant,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AppearanceSettingsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 工具与数据
+                _SectionHeader(title: '工具与数据'),
                 const SizedBox(height: 8),
                 Card(
                   child: Column(
                     children: [
-                      SwitchListTile(
+                      ListTile(
                         visualDensity: VisualDensity.compact,
-                        secondary: Icon(Icons.palette_rounded, color: colorScheme.primary),
-                        title: const Text('莫奈取色'),
-                        subtitle: const Text('跟随系统壁纸取色'),
-                        value: themeProvider.useDynamicColor,
-                        onChanged: (value) {
-                          themeProvider.setDynamicColor(value);
+                        leading: Icon(Icons.switch_account_rounded, color: colorScheme.primary),
+                        title: const Text('多账号切换'),
+                        subtitle: const Text('管理并快速切换已登录账号'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const AccountsScreen()),
+                          );
                         },
                       ),
                       const Divider(height: 1, indent: 72),
                       ListTile(
                         visualDensity: VisualDensity.compact,
-                        leading: Icon(Icons.brush_rounded, color: colorScheme.primary),
-                        title: const Text('自定义主题颜色'),
-                        trailing: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: themeProvider.seedColor ?? const Color(0xFF2196F3),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: colorScheme.outline, width: 2),
-                          ),
-                        ),
-                        onTap: () async {
-                          final color = await showColorPickerDialog(
+                        leading: Icon(Icons.bar_chart_rounded, color: colorScheme.primary),
+                        title: const Text('用水统计'),
+                        subtitle: const Text('消费趋势、项目排行与余额预估'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.push(
                             context,
-                            initialColor: themeProvider.seedColor,
+                            MaterialPageRoute(builder: (_) => const WaterStatsScreen()),
                           );
-                          if (color != null) {
-                            themeProvider.setSeedColor(color);
-                          }
                         },
                       ),
                       const Divider(height: 1, indent: 72),
-                      _ThemeModeTile(
-                        value: themeProvider.themeMode,
-                        onChanged: (mode) => themeProvider.setThemeMode(mode),
+                      ListTile(
+                        visualDensity: VisualDensity.compact,
+                        leading: Icon(Icons.notifications_active_outlined, color: colorScheme.primary),
+                        title: const Text('提醒设置'),
+                        subtitle: const Text('低余额、签到与异常停止提示'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const ReminderSettingsScreen()),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1, indent: 72),
+                      ListTile(
+                        visualDensity: VisualDensity.compact,
+                        leading: Icon(Icons.backup_outlined, color: colorScheme.primary),
+                        title: const Text('备份与恢复'),
+                        subtitle: const Text('导出或恢复本地设置 JSON'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _showBackupRestoreDialog,
                       ),
                     ],
                   ),
@@ -1260,16 +1288,41 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                 _SectionHeader(title: '高级设置'),
                 const SizedBox(height: 8),
                 Card(
-                  child: ValueListenableBuilder<ClientVersionStatus>(
-                    valueListenable: ClientVersionService.statusNotifier,
-                    builder: (context, status, _) => ListTile(
-                      visualDensity: VisualDensity.compact,
-                      leading: Icon(Icons.badge_rounded, color: colorScheme.primary),
-                      title: const Text('伪装版本号'),
-                      subtitle: Text('${status.version} · ${status.sourceLabel}'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => _showClientVersionDialog(status),
-                    ),
+                  child: Column(
+                    children: [
+                      ValueListenableBuilder<ClientVersionStatus>(
+                        valueListenable: ClientVersionService.statusNotifier,
+                        builder: (context, status, _) => ListTile(
+                          visualDensity: VisualDensity.compact,
+                          leading: Icon(Icons.badge_rounded, color: colorScheme.primary),
+                          title: const Text('伪装版本号'),
+                          subtitle: Text('${status.version} · ${status.sourceLabel}'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => _showClientVersionDialog(status),
+                        ),
+                      ),
+                      const Divider(height: 1, indent: 72),
+                      SwitchListTile(
+                        visualDensity: VisualDensity.compact,
+                        secondary: Icon(Icons.bug_report_outlined, color: colorScheme.primary),
+                        title: const Text('调试日志'),
+                        subtitle: const Text('Release 默认关闭，开启后仅记录脱敏信息'),
+                        value: AppLogger.enabled,
+                        onChanged: (value) async {
+                          await AppLogger.setEnabled(value);
+                          if (!mounted) return;
+                          setState(() {});
+                        },
+                      ),
+                      const Divider(height: 1, indent: 72),
+                      ListTile(
+                        visualDensity: VisualDensity.compact,
+                        leading: Icon(Icons.article_outlined, color: colorScheme.primary),
+                        title: const Text('查看与导出日志'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _showDebugLogDialog,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1324,21 +1377,6 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                             : const Icon(Icons.chevron_right_rounded),
                         onTap: _isCheckingUpdate ? null : _checkForUpdates,
                       ),
-                      const Divider(height: 1, indent: 72),
-                      ListTile(
-                        visualDensity: VisualDensity.compact,
-                        leading: Icon(Icons.gavel_rounded, color: colorScheme.primary),
-                        title: const Text('开源许可'),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const OpenSourceLicensesScreen(),
-                            ),
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ),
@@ -1363,7 +1401,7 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
-                              Icons.favorite_rounded,
+                              Icons.local_cafe_rounded,
                               color: colorScheme.onPrimaryContainer,
                               size: 22,
                             ),
@@ -1374,7 +1412,7 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '请我喝杯咖啡 ☕',
+                                  '请我喝杯咖啡',
                                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                     color: colorScheme.onSecondaryContainer,
                                     fontWeight: FontWeight.bold,
@@ -1442,6 +1480,134 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
         );
       }
     }
+  }
+
+  /// 展示当前登录账号详情面板
+  void _showAccountDetailSheet(BuildContext context, dynamic user) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final username = (user?.username ?? '未登录').toString();
+    final phone = (user?.phone ?? '').toString();
+    final userId = (user?.id ?? '').toString();
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: colorScheme.primaryContainer,
+                    backgroundImage: user?.avatar != null && user!.avatar!.isNotEmpty
+                        ? NetworkImage(user!.avatar!)
+                        : null,
+                    child: user?.avatar == null || user!.avatar!.isEmpty
+                        ? Icon(
+                            Icons.person_rounded,
+                            size: 30,
+                            color: colorScheme.onPrimaryContainer,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          username,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (phone.isNotEmpty)
+                          Text(
+                            phone,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Container(
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    _InfoRow(
+                      icon: Icons.badge_outlined,
+                      label: '用户名',
+                      value: username,
+                    ),
+                    if (phone.isNotEmpty) ...[
+                      const Divider(height: 16),
+                      _InfoRow(
+                        icon: Icons.phone_android_rounded,
+                        label: '手机号',
+                        value: phone,
+                      ),
+                    ],
+                    if (userId.isNotEmpty) ...[
+                      const Divider(height: 16),
+                      _InfoRow(
+                        icon: Icons.fingerprint_rounded,
+                        label: '账号 ID',
+                        value: userId,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  if (phone.isNotEmpty)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: phone));
+                          Navigator.pop(sheetContext);
+                          _showSuccessSnackBar('已复制手机号');
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        label: const Text('复制手机号'),
+                      ),
+                    ),
+                  if (phone.isNotEmpty) const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        _logout(context);
+                      },
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: const Text('退出登录'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _showPaymentSheet(BuildContext context) {
@@ -1650,21 +1816,27 @@ class _InfoRow extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
           const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ),

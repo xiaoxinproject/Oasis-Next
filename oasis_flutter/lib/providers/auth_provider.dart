@@ -4,7 +4,9 @@ import 'dart:convert';
 import '../config/app_config.dart';
 import '../models/auth_models.dart';
 import '../services/auth_service.dart';
+import '../services/account_manager.dart';
 import '../services/api_service.dart';
+import '../utils/app_logger.dart';
 
 /// 认证状态提供者
 class AuthProvider extends ChangeNotifier {
@@ -65,10 +67,7 @@ class AuthProvider extends ChangeNotifier {
       _isInitialized = true;
       notifyListeners();
     } catch (e) {
-      if (AppConfig.isDebugMode) {
-        // ignore: avoid_print
-        print('初始化SharedPreferences失败: $e');
-      }
+      AppLogger.e('Auth', '初始化SharedPreferences失败: $e');
       _isInitialized = true;
       notifyListeners();
     }
@@ -88,14 +87,7 @@ class AuthProvider extends ChangeNotifier {
     final token = _prefs!.getString(AppConfig.keyUserToken);
     final userJson = _prefs!.getString('user_data');
 
-    if (AppConfig.isDebugMode) {
-      // ignore: avoid_print
-      print('=== 加载用户数据 ===');
-      // ignore: avoid_print
-      print('Token: ${token != null ? "存在(${token.substring(0, 10)}...)" : "不存在"}');
-      // ignore: avoid_print
-      print('UserData: ${userJson != null ? "存在" : "不存在"}');
-    }
+    AppLogger.d('Auth', '加载用户数据: token=${token != null ? AppLogger.maskSecret(token) : "无"}');
 
     if (token != null && userJson != null) {
       try {
@@ -103,36 +95,25 @@ class AuthProvider extends ChangeNotifier {
         _user = User.fromJson(jsonDecode(userJson));
         _isLoggedIn = true;
         
-        if (AppConfig.isDebugMode) {
-          // ignore: avoid_print
-          print('✅ 登录状态加载成功: user=${_user?.username}, phone=${_user?.phone}');
+        if (_user != null) {
+          await AccountManager.upsertCurrent(_user!, token);
         }
+        AppLogger.d('Auth', '登录状态加载成功: phone=${AppLogger.maskPhone(_user?.phone)}');
         
         notifyListeners();
       } catch (e) {
-        if (AppConfig.isDebugMode) {
-          // ignore: avoid_print
-          print('❌ 加载用户数据失败: $e');
-          // ignore: avoid_print
-          print('UserJson内容: $userJson');
-        }
+        AppLogger.e('Auth', '加载用户数据失败: $e');
         await _clearUserData();
       }
     } else {
-      if (AppConfig.isDebugMode) {
-        // ignore: avoid_print
-        print('ℹ️ 没有保存的登录信息');
-      }
+      AppLogger.d('Auth', '没有保存的登录信息');
     }
   }
 
   /// 保存用户数据
   Future<void> _saveUserData() async {
     if (_prefs == null) {
-      if (AppConfig.isDebugMode) {
-        // ignore: avoid_print
-        print('❌ SharedPreferences未初始化，无法保存用户数据');
-      }
+      AppLogger.w('Auth', 'SharedPreferences未初始化，无法保存用户数据');
       return;
     }
     
@@ -141,18 +122,8 @@ class AuthProvider extends ChangeNotifier {
       await _prefs!.setString(AppConfig.keyUserToken, _token!);
       await _prefs!.setString('user_data', userJson);
       
-      if (AppConfig.isDebugMode) {
-        // ignore: avoid_print
-        print('=== 保存用户数据 ===');
-        // ignore: avoid_print
-        print('Token: ${_token!.substring(0, 10)}...');
-        // ignore: avoid_print
-        print('User: ${_user?.username}, Phone: ${_user?.phone}');
-        // ignore: avoid_print
-        print('UserJson: $userJson');
-        // ignore: avoid_print
-        print('✅ 保存成功');
-      }
+      await AccountManager.upsertCurrent(_user!, _token!);
+      AppLogger.d('Auth', '保存用户数据成功: phone=${AppLogger.maskPhone(_user?.phone)}');
     }
   }
 
@@ -226,10 +197,7 @@ class AuthProvider extends ChangeNotifier {
         await _fetchUserInfo();
       } catch (e) {
         // 获取用户信息失败不影响登录成功
-        if (AppConfig.isDebugMode) {
-          // ignore: avoid_print
-          print('⚠️ 获取用户信息失败: $e');
-        }
+        AppLogger.w('Auth', '获取用户信息失败: $e');
       }
       
       _setLoading(false);
@@ -260,10 +228,7 @@ class AuthProvider extends ChangeNotifier {
           final avatarUrl = account['img'] as String?;
           final userName = account['name'] as String?;
           
-          if (AppConfig.isDebugMode) {
-            // ignore: avoid_print
-            print('获取到用户信息 - 昵称: $userName, 头像: $avatarUrl');
-          }
+          AppLogger.d('Auth', '获取到用户信息: 昵称=$userName');
           
           // 更新用户信息
           _user = _user!.copyWith(
@@ -277,10 +242,7 @@ class AuthProvider extends ChangeNotifier {
         }
       }
     } catch (e) {
-      if (AppConfig.isDebugMode) {
-        // ignore: avoid_print
-        print('获取用户信息异常: $e');
-      }
+      AppLogger.e('Auth', '获取用户信息异常: $e');
       rethrow;
     }
   }
@@ -290,10 +252,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _authService.logout();
     } catch (e) {
-      if (AppConfig.isDebugMode) {
-        // ignore: avoid_print
-        print('退出登录失败: $e');
-      }
+      AppLogger.w('Auth', '退出登录失败: $e');
     } finally {
       _token = null;
       _user = null;
@@ -301,6 +260,19 @@ class AuthProvider extends ChangeNotifier {
       await _clearUserData();
       notifyListeners();
     }
+  }
+
+  /// 切换到已保存的其他本地账号
+  Future<void> switchToAccount(SavedAccount account) async {
+    await ensureInitialized();
+    final parsedUser = User.fromJson(jsonDecode(account.userJson) as Map<String, dynamic>);
+    _user = parsedUser;
+    _token = account.token;
+    _isLoggedIn = true;
+    _sessionExpired = false;
+    _apiService.setToken(account.token);
+    await _saveUserData();
+    notifyListeners();
   }
 
   /// 更新用户信息

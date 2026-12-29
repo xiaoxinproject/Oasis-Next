@@ -8,6 +8,7 @@ import '../models/auth_models.dart';
 import '../models/device_detail_models.dart';
 import 'client_version_service.dart';
 import 'login_signer.dart';
+import '../utils/app_logger.dart';
 import 'server_clock.dart';
 
 /// 宽松解析整数：服务端的总数可能是字符串（如 "6"）
@@ -118,20 +119,10 @@ class ApiService {
           print('请求时Token为空!');
         }
 
-        if (AppConfig.isDebugMode) {
-          // ignore: avoid_print
-          print('请求: ${options.method} ${options.uri}');
-          // ignore: avoid_print
-          print(
-            '伪装版本号: $clientVersion (来源: ${ClientVersionService.statusNotifier.value.sourceLabel})',
-          );
-          // ignore: avoid_print
-          print('请求头: ${_maskedHeaders(options.headers)}');
-          if (options.data != null) {
-            // ignore: avoid_print
-            print('请求体: ${options.data}');
-          }
-        }
+        AppLogger.d(
+          'API',
+          '${options.method} ${options.uri} | v=$clientVersion (${ClientVersionService.statusNotifier.value.sourceLabel})',
+        );
         return handler.next(options);
       },
       onResponse: (response, handler) {
@@ -144,12 +135,7 @@ class ApiService {
         if (isSessionExpiredPayload(response.data)) {
           _notifySessionExpired('code=$codeSessionExpired');
         }
-        if (AppConfig.isDebugMode) {
-          // ignore: avoid_print
-          print('响应: ${response.statusCode} ${response.requestOptions.uri}');
-          // ignore: avoid_print
-          print('响应数据: ${response.data}');
-        }
+        AppLogger.d('API', '响应 ${response.statusCode} ${response.requestOptions.uri}');
         return handler.next(response);
       },
       onError: (error, handler) {
@@ -158,12 +144,7 @@ class ApiService {
         if (status == 401 || status == 403) {
           _notifySessionExpired('HTTP $status');
         }
-        if (AppConfig.isDebugMode) {
-          // ignore: avoid_print
-          print('错误: ${error.message}');
-          // ignore: avoid_print
-          print('错误响应: ${error.response?.data}');
-        }
+        AppLogger.e('API', '请求失败 ${error.message}');
         return handler.next(error);
       },
     );
