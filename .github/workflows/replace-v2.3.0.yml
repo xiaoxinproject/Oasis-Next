@@ -1,0 +1,37 @@
+name: replace-source-v2.3.0
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/replace-v2.3.0.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download and verify source
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors -o /tmp/oasis-src.zip 'https://aka.doubaocdn.com/s/Ve8mNhaVhC'
+          test "$(stat -c '%s' /tmp/oasis-src.zip)" = "16795763"
+          echo "97a0ce48e3c4fa82c89c493fa8b16d556f02078410959ebed5d2814fe81cdd38  /tmp/oasis-src.zip" | sha256sum -c -
+      - name: Replace repository contents
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/oasis-src
+          mkdir -p /tmp/oasis-src
+          unzip -q /tmp/oasis-src.zip -d /tmp/oasis-src
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a /tmp/oasis-src/Oasis-Next-2.3.0/. .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'feat: replace source with Oasis-Next v2.3.0 (xiaoxin.oasis.next)'
+          git push origin HEAD:main
