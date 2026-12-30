@@ -39,7 +39,7 @@ dependencies:
   
   # Material 3 and theming support
   google_fonts: ^6.1.0
-  dynamic_color: ^1.7.0
+  dynamic_color: 1.8.1
   
   # State management
   provider: ^6.1.0
