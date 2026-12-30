@@ -71,13 +71,13 @@ class ApkInstaller {
 
       await for (final chunk in response.stream) {
         if (_isCancelled) {
-          await sink!.close();
+          await sink.close();
           sink = null;
           _activeSink = null;
           await _cleanupPartialFile(filePath);
           return null;
         }
-        sink!.add(chunk);
+        sink.add(chunk);
         receivedBytes += chunk.length;
 
         if (totalBytes > 0) {
@@ -85,7 +85,7 @@ class ApkInstaller {
         }
       }
 
-      await sink!.close();
+      await sink.close();
       sink = null;
       _activeSink = null;
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/widget_service.dart';
 
 /// 卡片与表面质感风格（参考小新题库外观设置）
 enum SurfaceStyle {
@@ -138,6 +139,7 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await _ensurePrefs();
     await prefs.setString('theme_mode', _themeModeToString(themeMode));
+    WidgetService.refreshWidgets();
   }
 
   Future<void> setDynamicColor(bool useDynamic) async {
@@ -154,6 +156,7 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await _ensurePrefs();
     await prefs.setBool('amoled_dark', enabled);
+    WidgetService.refreshWidgets();
   }
 
   Future<void> setSeedColor(Color? color) async {
@@ -163,6 +166,7 @@ class ThemeProvider extends ChangeNotifier {
     final prefs = await _ensurePrefs();
     await prefs.setInt('seed_color', _seedColor!.toARGB32());
     await prefs.setBool('use_dynamic_color', false);
+    WidgetService.refreshWidgets();
   }
 
   Future<void> setSurfaceStyle(SurfaceStyle style) async {
@@ -171,6 +175,7 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await _ensurePrefs();
     await prefs.setString('surface_style', style.key);
+    WidgetService.refreshWidgets();
   }
 
   Future<void> setCardRadius(double radius) async {
@@ -180,6 +185,7 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await _ensurePrefs();
     await prefs.setDouble('card_radius', clamped);
+    WidgetService.refreshWidgets();
   }
 
   Future<void> setFontScale(double scale) async {

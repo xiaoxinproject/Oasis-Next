@@ -7,6 +7,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import '../providers/auth_provider.dart';
 import '../theme/theme_provider.dart';
 import '../services/client_version_service.dart';
+import '../services/widget_service.dart';
 import '../services/update_service.dart';
 import '../utils/github_update_checker.dart';
 import '../utils/github_mirror_config.dart';
@@ -1278,6 +1279,54 @@ class _SettingsScreenState extends State<SettingsScreen> with AutomaticKeepAlive
                         subtitle: const Text('导出或恢复本地设置 JSON'),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: _showBackupRestoreDialog,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 桌面小组件与磁贴
+                _SectionHeader(title: '桌面小组件'),
+                const SizedBox(height: 8),
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        visualDensity: VisualDensity.compact,
+                        leading: Icon(Icons.widgets_outlined, color: colorScheme.primary),
+                        title: const Text('添加饮水卡片到桌面'),
+                        subtitle: const Text('也可长按桌面图标或从系统小组件界面添加'),
+                        trailing: const Icon(Icons.add_circle_outline_rounded),
+                        onTap: () async {
+                          final ok = await WidgetService.pinWidget();
+                          if (!context.mounted) return;
+                          if (!ok) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('若系统未弹出添加框，请在桌面小组件列表中搜索 Oasis-Next'),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                      const Divider(height: 1, indent: 72),
+                      FutureBuilder<bool>(
+                        future: WidgetService.readAntiMisclick(),
+                        builder: (context, snapshot) {
+                          final enabled = snapshot.data ?? false;
+                          return SwitchListTile(
+                            visualDensity: VisualDensity.compact,
+                            secondary: Icon(Icons.touch_app_outlined, color: colorScheme.primary),
+                            title: const Text('小组件防误触'),
+                            subtitle: const Text('开启后需在 3 秒内点击两次启动按钮才会出水'),
+                            value: enabled,
+                            onChanged: (value) async {
+                              await WidgetService.setAntiMisclick(value);
+                              if (!mounted) return;
+                              setState(() {});
+                            },
+                          );
+                        },
                       ),
                     ],
                   ),

@@ -35,3 +35,8 @@
 -keep class io.flutter.view.** { *; }
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
+
+# Oasis-Next desktop widgets, quick settings tile & foreground monitor service
+-keep class xiaoxin.oasis.next.widget.** { *; }
+-keep class xiaoxin.oasis.next.MainActivity { *; }
+-keep class org.json.** { *; }

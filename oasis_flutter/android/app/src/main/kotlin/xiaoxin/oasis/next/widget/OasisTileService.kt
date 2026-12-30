@@ -74,6 +74,8 @@ class OasisTileService : TileService() {
         tile.label = label
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.icon = Icon.createWithResource(this, R.drawable.ic_water_drop)
+            val activeName = WidgetPrefs.activeDevice(this)?.name?.takeIf { it.isNotEmpty() }
+            tile.subtitle = activeName ?: "未选设备"
         }
         tile.updateTile()
     }

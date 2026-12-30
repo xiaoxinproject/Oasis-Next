@@ -10,6 +10,7 @@ class ScoreLogEntry {
   final String title;
   final bool success;
   final int gained;
+  final int? verifiedDelta;
   final String message;
 
   const ScoreLogEntry({
@@ -17,8 +18,17 @@ class ScoreLogEntry {
     required this.title,
     required this.success,
     this.gained = 0,
+    this.verifiedDelta,
     this.message = '',
   });
+
+  String get verificationBadge {
+    final d = verifiedDelta;
+    if (!success) return '失败';
+    if (d == null) return '待核验';
+    if (d > 0) return '已核验 +$d';
+    return '异常未到账';
+  }
 }
 
 /// 积分任务状态管理
@@ -49,6 +59,8 @@ class ScoreProvider extends ChangeNotifier {
   bool _stopAutoRequested = false;
   String _autoStatus = '';
   int _autoCompleted = 0;
+  bool? _scoreAuthValid;
+  static const int maxConsecutiveFailures = 3;
 
   ScoreOverview get overview => _overview;
   List<ScoreRecord> get records => _records;
@@ -73,6 +85,7 @@ class ScoreProvider extends ChangeNotifier {
   bool get isAutoRunning => _autoRunning;
   String get autoStatus => _autoStatus;
   int get autoCompleted => _autoCompleted;
+  bool? get scoreAuthValid => _scoreAuthValid;
 
   int get totalRemainingTasks => executableMissions.fold<int>(
         0,
@@ -125,6 +138,7 @@ class ScoreProvider extends ChangeNotifier {
         _uid = await _service.fetchUid();
       }
       _overview = await _service.fetchOverview();
+      _scoreAuthValid = true;
       try {
         final page = await _service.fetchRecords(page: 0, size: recordPageSize);
         _records = page.items;
@@ -139,6 +153,10 @@ class ScoreProvider extends ChangeNotifier {
       }
     } catch (e) {
       _error = _describeError(e);
+      final msg = _error ?? '';
+      if (msg.contains('401') || msg.contains('登录') || msg.contains('token') || msg.contains('失效')) {
+        _scoreAuthValid = false;
+      }
     } finally {
       _loading = false;
       notifyListeners();
@@ -227,6 +245,7 @@ class ScoreProvider extends ChangeNotifier {
       return const ScoreSubmitResult(success: false, message: '账号信息未就绪，请先刷新');
     }
 
+    final beforeScore = _overview.score;
     _submitting = true;
     notifyListeners();
     ScoreSubmitResult result;
@@ -237,6 +256,17 @@ class ScoreProvider extends ChangeNotifier {
     }
     _lastSubmitAt = DateTime.now();
     _submitting = false;
+
+    int? verifiedDelta;
+    if (result.success) {
+      await refresh();
+      verifiedDelta = _overview.score - beforeScore;
+    }
+
+    final finalMessage = (result.success && verifiedDelta != null && verifiedDelta <= 0)
+        ? '${result.message.isEmpty ? "请求成功" : result.message}（积分未见增长，请稍后核对）'
+        : result.message;
+
     _logs.insert(
       0,
       ScoreLogEntry(
@@ -244,15 +274,12 @@ class ScoreProvider extends ChangeNotifier {
         title: title,
         success: result.success,
         gained: result.gained,
-        message: result.message,
+        verifiedDelta: verifiedDelta,
+        message: finalMessage,
       ),
     );
     if (_logs.length > 100) _logs.removeLast();
     notifyListeners();
-
-    if (result.success) {
-      await refresh();
-    }
     return result;
   }
 
@@ -302,6 +329,7 @@ class ScoreProvider extends ChangeNotifier {
     _autoStatus = '准备执行任务…';
     notifyListeners();
 
+    var consecutiveFailures = 0;
     try {
       while (!_stopAutoRequested) {
         final nextMission = executableMissions.cast<ScoreMission?>().firstWhere(
@@ -329,11 +357,16 @@ class ScoreProvider extends ChangeNotifier {
         notifyListeners();
         final result = await runMission(nextMission);
         if (result.success) {
+          consecutiveFailures = 0;
           _autoCompleted++;
           _autoStatus = '已完成 $_autoCompleted 次';
         } else {
-          _autoStatus = '已停止：${result.message}';
-          break;
+          consecutiveFailures++;
+          if (consecutiveFailures >= maxConsecutiveFailures) {
+            _autoStatus = '连续失败 $consecutiveFailures 次已自动熔断：${result.message}';
+            break;
+          }
+          _autoStatus = '失败($consecutiveFailures/$maxConsecutiveFailures)：${result.message}';
         }
       }
     } finally {

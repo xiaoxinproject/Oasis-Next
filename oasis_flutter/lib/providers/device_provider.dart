@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/api_models.dart';
 import '../models/device_group.dart';
 import '../services/api_service.dart';
+import '../services/widget_service.dart';
 
 /// 设备状态管理
 class DeviceProvider with ChangeNotifier {
@@ -469,6 +470,22 @@ class DeviceProvider with ChangeNotifier {
           _devices = master.devices;
           _markDeviceOrderDirty();
           _error = null;
+          WidgetService.syncDevices(
+            devices.map((d) {
+              final note = getDeviceNote(d.id).trim();
+              final displayName = note.isNotEmpty
+                  ? note
+                  : ((d.name ?? '').trim().isNotEmpty
+                      ? d.name!.trim()
+                      : (d.id.length > 6 ? '设备 ${d.id.substring(d.id.length - 6)}' : '设备'));
+              return {
+                'id': d.id,
+                'name': displayName,
+                'location': d.address?.detail ?? '',
+                'online': d.isOnline,
+              };
+            }).toList(),
+          );
         }
       } else if (!silent) {
         _error = response.message ?? '获取设备列表失败';

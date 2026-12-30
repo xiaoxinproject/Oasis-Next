@@ -3,16 +3,42 @@ package xiaoxin.oasis.next
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import xiaoxin.oasis.next.widget.WidgetBridge
+import xiaoxin.oasis.next.widget.WidgetPinHelper
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        const val ACTION_PIN_WIDGET = "xiaoxin.oasis.next.ACTION_PIN_WIDGET"
+    }
+
     private val CHANNEL = "xiaoxin.oasis.next/apk_installer"
     private val BUILD_INFO_CHANNEL = "xiaoxin.oasis.next/build_info"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        handleShortcutIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShortcutIntent(intent)
+    }
+
+    private fun handleShortcutIntent(intent: Intent?) {
+        if (intent?.action == ACTION_PIN_WIDGET) {
+            intent.action = Intent.ACTION_MAIN
+            window.decorView.post {
+                WidgetPinHelper.requestPin(this)
+            }
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -63,7 +89,6 @@ class MainActivity : FlutterActivity() {
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
             val uri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                // Android 7.0+ 使用FileProvider
                 FileProvider.getUriForFile(
                     this,
                     "${applicationContext.packageName}.fileprovider",

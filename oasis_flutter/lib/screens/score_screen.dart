@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/api_models.dart';
 import '../models/score_models.dart';
@@ -30,8 +31,44 @@ class _ScoreScreenState extends State<ScoreScreen> {
       if (mounted) setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ScoreProvider>().refresh();
+      _checkRiskAndLoad();
     });
+  }
+
+  Future<void> _checkRiskAndLoad() async {
+    final prefs = await SharedPreferences.getInstance();
+    const key = 'score_risk_accepted_v1';
+    if (!(prefs.getBool(key) ?? false) && mounted) {
+      final accepted = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('积分任务风险提示'),
+          content: const Text(
+            '第三方积分任务存在账号受限、积分冻结/扣除或接口返回成功但未实际到账的风险。'
+            '应用会在每次执行前后自动核验真实积分变化，并在连续失败 3 次后自动熔断停止。'
+            '出现异常请立即停止使用并向官方核实。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('返回'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('我已了解风险'),
+            ),
+          ],
+        ),
+      );
+      if (accepted != true) {
+        if (mounted) Navigator.pop(context);
+        return;
+      }
+      await prefs.setBool(key, true);
+    }
+    if (!mounted) return;
+    await context.read<ScoreProvider>().refresh();
   }
 
   @override
@@ -68,6 +105,24 @@ class _ScoreScreenState extends State<ScoreScreen> {
                     )
                   else ...[
                     _buildScoreCard(context, provider),
+                    if (provider.scoreAuthValid == false) ...[
+                      const SizedBox(height: 12),
+                      Card(
+                        color: Theme.of(context).colorScheme.errorContainer,
+                        child: ListTile(
+                          leading: Icon(
+                            Icons.warning_amber_rounded,
+                            color: Theme.of(context).colorScheme.onErrorContainer,
+                          ),
+                          title: const Text('积分端登录态可能已失效'),
+                          subtitle: const Text('用水端与积分端会话独立，请重新登录或稍后重试'),
+                          trailing: TextButton(
+                            onPressed: provider.refresh,
+                            child: const Text('重验'),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     _buildMissions(context, provider),
                     const SizedBox(height: 20),
@@ -440,7 +495,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
       title: Text(entry.title),
       subtitle: Text(
         entry.message.isNotEmpty
-            ? '${_formatTime(entry.time)} · ${entry.message}'
+            ? '${_formatTime(entry.time)} · [${entry.verificationBadge}] ${entry.message}'
             : _formatTime(entry.time),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,

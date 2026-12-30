@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +16,9 @@ class WidgetService {
 
   static const String keyDeviceId = 'widget_device_id';
   static const String keyDeviceName = 'widget_device_name';
+  static const String keyDevicesJson = 'widget_devices_json';
+  static const String keyAntiMisclick = 'widget_anti_misclick';
+  static const String keyLastBalance = 'widget_last_balance';
 
   /// 启动结果码，与原生 WaterMonitorService 的常量对应。
   static const int resultStarted = 0;
@@ -53,6 +58,53 @@ class WidgetService {
     await prefs.remove(keyDeviceId);
     await prefs.remove(keyDeviceName);
     await _invoke('clearDevice');
+  }
+
+  /// 同步全部设备列表给桌面小部件，用于卡片内上下切换。
+  static Future<void> syncDevices(List<Map<String, dynamic>> devices) async {
+    final jsonText = jsonEncode(devices);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(keyDevicesJson, jsonText);
+    await _invoke('syncDevices', {'devicesJson': jsonText});
+  }
+
+  /// 请求系统把饮水小部件固定到桌面（适配主流国产安卓系统）。
+  static Future<bool> pinWidget() async {
+    final res = await _invoke('pinWidget');
+    return res == true;
+  }
+
+  /// 读取桌面小部件「防误触」双击确认开关。
+  static Future<bool> readAntiMisclick() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(keyAntiMisclick) ?? false;
+  }
+
+  /// 设置桌面小部件「防误触」双击确认开关。
+  static Future<void> setAntiMisclick(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyAntiMisclick, enabled);
+    await _invoke('setAntiMisclick', {'enabled': enabled});
+  }
+
+  /// 同步最新钱包余额给原生侧（用于接水结束通知展示）。
+  static Future<void> syncWalletBalance(String balance) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(keyLastBalance, balance);
+    await _invoke('syncWalletBalance', {'balance': balance});
+  }
+
+  /// 触发原生本地通知（低余额预警、洗衣/吹风倒计时等）。
+  static Future<void> showLocalNotification({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    await _invoke('showLocalNotification', {
+      'id': id,
+      'title': title,
+      'body': body,
+    });
   }
 
   /// 通知原生刷新小部件（例如换了主题或改了估算设置）。

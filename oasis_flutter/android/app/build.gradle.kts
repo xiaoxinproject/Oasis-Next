@@ -3,7 +3,6 @@ import java.io.FileInputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -26,6 +25,14 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    kotlinOptions {
+        jvmTarget = "21"
+    }
+
+    kotlin {
+        jvmToolchain(21)
     }
 
     buildFeatures {
@@ -61,7 +68,7 @@ android {
     }
 
     buildTypes {
-        getByName("release") {
+        release {
             // 关闭 R8 激进裁切并挂载 ProGuard 规则，防止 mobile_scanner / ML Kit / CameraX 被误删导致 getClass() NPE
             isMinifyEnabled = false
             isShrinkResources = false
@@ -77,13 +84,6 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
-    }
-}
-
-kotlin {
-    jvmToolchain(21)
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_21)
     }
 }
 

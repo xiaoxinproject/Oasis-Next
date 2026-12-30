@@ -9,6 +9,8 @@
     <string name="widget_action_start">启动设备</string>
     <string name="widget_status_unconfigured">未配置 · 点击设置</string>
     <string name="widget_status_ready">点击按钮启动接水</string>
+    <string name="shortcut_pin_widget_short">添加饮水卡片</string>
+    <string name="shortcut_pin_widget_long">将饮水控制卡片添加到桌面</string>
 
     <!-- 快捷设置磁贴 -->
     <string name="tile_label">启动设备</string>

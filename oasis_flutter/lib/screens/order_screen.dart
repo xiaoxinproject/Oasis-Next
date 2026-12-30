@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/order_provider.dart';
 import 'water_stats_screen.dart';
 import '../models/api_models.dart';
@@ -14,6 +15,11 @@ class OrderScreen extends StatefulWidget {
 }
 
 class _OrderScreenState extends State<OrderScreen> {
+  static const String _flaggedPrefsKey = 'flagged_orders_v1';
+  Set<String> _flaggedIds = {};
+  int _timeRangeDays = 0; // 0=全部, 7=近7天, 30=近30天
+  bool _onlyFlagged = false;
+
   static const _filters = <({String label, int? status})>[
     (label: '全部', status: null),
     (label: '未付款', status: 1),
@@ -26,9 +32,27 @@ class _OrderScreenState extends State<OrderScreen> {
   @override
   void initState() {
     super.initState();
+    _loadFlagged();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<OrderProvider>().fetchOrders();
     });
+  }
+
+  Future<void> _loadFlagged() async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList(_flaggedPrefsKey) ?? const [];
+    if (!mounted) return;
+    setState(() => _flaggedIds = list.toSet());
+  }
+
+  Future<void> _toggleFlag(String orderId) async {
+    if (orderId.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final next = Set<String>.from(_flaggedIds);
+    if (!next.add(orderId)) next.remove(orderId);
+    setState(() => _flaggedIds = next);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_flaggedPrefsKey, next.toList());
   }
 
   @override
@@ -80,13 +104,31 @@ class _OrderScreenState extends State<OrderScreen> {
                         for (final item in _filters) ...[
                           ChoiceChip(
                             label: Text(item.label),
-                            selected: orderProvider.filterStatus == item.status,
-                            onSelected: (_) => orderProvider.fetchOrders(
-                              status: item.status,
-                            ),
+                            selected: orderProvider.filterStatus == item.status && !_onlyFlagged,
+                            onSelected: (_) {
+                              setState(() => _onlyFlagged = false);
+                              orderProvider.fetchOrders(status: item.status);
+                            },
                           ),
                           const SizedBox(width: 8),
                         ],
+                        FilterChip(
+                          label: const Text('仅异常'),
+                          selected: _onlyFlagged,
+                          onSelected: (v) => setState(() => _onlyFlagged = v),
+                        ),
+                        const SizedBox(width: 8),
+                        FilterChip(
+                          label: const Text('近7天'),
+                          selected: _timeRangeDays == 7,
+                          onSelected: (v) => setState(() => _timeRangeDays = v ? 7 : 0),
+                        ),
+                        const SizedBox(width: 8),
+                        FilterChip(
+                          label: const Text('近30天'),
+                          selected: _timeRangeDays == 30,
+                          onSelected: (v) => setState(() => _timeRangeDays = v ? 30 : 0),
+                        ),
                       ],
                     ),
                   ),
@@ -149,7 +191,19 @@ class _OrderScreenState extends State<OrderScreen> {
       );
     }
 
-    if (provider.orders.isEmpty) {
+    final now = DateTime.now();
+    final filtered = provider.orders.where((o) {
+      if (_onlyFlagged && !_flaggedIds.contains(o.id)) return false;
+      if (_timeRangeDays > 0) {
+        final dt = DateTime.tryParse(o.createTime.replaceFirst(' ', 'T'));
+        if (dt != null && now.difference(dt).inDays >= _timeRangeDays) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    if (filtered.isEmpty) {
       return SliverFillRemaining(
         child: Center(
           child: Column(
@@ -162,7 +216,7 @@ class _OrderScreenState extends State<OrderScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                '暂无订单',
+                _onlyFlagged ? '暂无已标记的异常订单' : '暂无订单',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -178,7 +232,7 @@ class _OrderScreenState extends State<OrderScreen> {
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
           (context, index) {
-            if (index == provider.orders.length) {
+            if (index == filtered.length) {
               return Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 12),
                 child: OutlinedButton.icon(
@@ -202,13 +256,17 @@ class _OrderScreenState extends State<OrderScreen> {
                 ),
               );
             }
-            final order = provider.orders[index];
+            final order = filtered[index];
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: _OrderCard(order: order),
+              child: _OrderCard(
+                order: order,
+                flagged: _flaggedIds.contains(order.id),
+                onToggleFlag: () => _toggleFlag(order.id),
+              ),
             );
           },
-          childCount: provider.orders.length + (provider.hasMore ? 1 : 0),
+          childCount: filtered.length + (provider.hasMore ? 1 : 0),
         ),
       ),
     );
@@ -217,8 +275,14 @@ class _OrderScreenState extends State<OrderScreen> {
 
 class _OrderCard extends StatelessWidget {
   final OrderData order;
+  final bool flagged;
+  final VoidCallback onToggleFlag;
 
-  const _OrderCard({required this.order});
+  const _OrderCard({
+    required this.order,
+    this.flagged = false,
+    required this.onToggleFlag,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -266,10 +330,23 @@ class _OrderCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: flagged ? '取消异常标记' : '标记为异常扣费',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          icon: Icon(
+                            flagged ? Icons.flag_rounded : Icons.outlined_flag_rounded,
+                            size: 18,
+                            color: flagged ? colorScheme.error : colorScheme.outline,
+                          ),
+                          onPressed: onToggleFlag,
+                        ),
+                        const SizedBox(width: 8),
                         Text(
                           '¥${order.payment.toStringAsFixed(2)}',
                           style: theme.textTheme.titleSmall?.copyWith(
-                            color: colorScheme.primary,
+                            color: flagged ? colorScheme.error : colorScheme.primary,
                             fontWeight: FontWeight.w700,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),

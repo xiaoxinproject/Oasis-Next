@@ -1,61 +1,188 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  HyperOS 适配：根布局必须使用 @android:id/background，系统才会替我们裁圆角。
-  不使用 android:configure，直接在桌面上添加后点击卡片选择设备。
+  Oasis-Next 统一紧凑 4x1 长条形桌面小部件：
+  - 根布局使用 @android:id/background，适配 HyperOS / MIUI / ColorOS / OriginOS 圆角裁切；
+  - 动态主题与材质背景（soft / outlined / glass / OLED 纯黑）由代码渲染到 widget_bg_image；
+  - 多设备时右侧显示极简 2~3 个竖排小圆点指示器，点击可上下切换并播放 ViewFlipper 纵向过渡动画；
+  - 右侧胶囊按钮使用原生 ripple 水波纹微动画反馈。
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_card_bg"
-    android:orientation="vertical"
-    android:padding="18dp">
+    android:minHeight="56dp">
+
+    <!-- 动态渲染的圆角主题/材质卡片底图 -->
+    <ImageView
+        android:id="@+id/widget_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
-        <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:background="@drawable/btn_start_gradient"
-            android:contentDescription="@string/widget_title"
-            android:padding="3dp"
-            android:src="@drawable/ic_water_drop" />
+        <!-- 左侧圆角水滴图标（点击打开 App） -->
+        <FrameLayout
+            android:id="@+id/widget_icon_area"
+            android:layout_width="38dp"
+            android:layout_height="38dp">
 
-        <TextView
+            <ImageView
+                android:id="@+id/widget_icon_bg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitXY" />
+
+            <ImageView
+                android:id="@+id/widget_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/widget_title"
+                android:src="@drawable/ic_water_drop" />
+        </FrameLayout>
+
+        <!-- 中间设备信息（ViewFlipper 纵向滑动 + 淡入淡出切换动画） -->
+        <ViewFlipper
+            android:id="@+id/device_flipper"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="11dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:text="@string/widget_title"
-            android:textColor="@color/widget_title"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:animateFirstView="false"
+            android:autoStart="false"
+            android:inAnimation="@anim/widget_slide_in_up"
+            android:outAnimation="@anim/widget_slide_out_up">
+
+            <!-- 槽位 0 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/device_title_0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_title"
+                    android:textColor="@color/widget_title"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/device_subtitle_0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_status_unconfigured"
+                    android:textColor="@color/widget_status_text"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <!-- 槽位 1 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/device_title_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_title"
+                    android:textColor="@color/widget_title"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/device_subtitle_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_status_unconfigured"
+                    android:textColor="@color/widget_status_text"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+        </ViewFlipper>
+
+        <!-- 极简竖排小圆点切换区（仅多台设备时显示） -->
+        <LinearLayout
+            android:id="@+id/dots_container"
+            android:layout_width="24dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_dot_ripple"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/dot_0"
+                android:layout_width="5.5dp"
+                android:layout_height="5.5dp"
+                android:layout_marginBottom="4dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/dot_1"
+                android:layout_width="5.5dp"
+                android:layout_height="5.5dp"
+                android:layout_marginBottom="4dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/dot_2"
+                android:layout_width="5.5dp"
+                android:layout_height="5.5dp"
+                android:contentDescription="@null"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 右侧胶囊动作按钮（带 ripple 微动画） -->
+        <FrameLayout
+            android:id="@+id/btn_action_container"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:minWidth="72dp">
+
+            <ImageView
+                android:id="@+id/btn_action_bg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitXY" />
+
+            <TextView
+                android:id="@+id/btn_action"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_btn_ripple"
+                android:gravity="center"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="▶ 启动"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </FrameLayout>
     </LinearLayout>
-
-    <Button
-        android:id="@+id/btn_start"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/btn_start_gradient"
-        android:stateListAnimator="@null"
-        android:text="@string/widget_action_configure"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/widget_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center"
-        android:text="@string/widget_status_unconfigured"
-        android:textColor="@color/widget_status_text"
-        android:textSize="13sp" />
-</LinearLayout>
+</FrameLayout>

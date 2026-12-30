@@ -86,20 +86,19 @@ class AccountManager {
   }
 
   static Future<void> upsertCurrent(User user, String token) async {
-    final phone = (user.phone ?? user.phoneNumber ?? '').trim();
-    if (token.isEmpty || phone.isEmpty) return;
+    if (token.isEmpty || user.phone.isEmpty) return;
     final list = await loadAccounts();
-    final id = user.id.isNotEmpty ? user.id : phone;
+    final id = user.id.isNotEmpty ? user.id : user.phone;
     final entry = SavedAccount(
       id: id,
-      phone: phone,
+      phone: user.phone,
       username: user.username,
       avatar: user.avatar,
       token: token,
       userJson: jsonEncode(user.toJson()),
       lastUsedMs: DateTime.now().millisecondsSinceEpoch,
     );
-    final idx = list.indexWhere((a) => a.id == id || a.phone == phone);
+    final idx = list.indexWhere((a) => a.id == id || a.phone == user.phone);
     if (idx >= 0) {
       list[idx] = entry;
     } else {

@@ -24,7 +24,7 @@ Oasis 是一个基于 Flutter 构建的生活用水管理应用，从原有的 K
 
 ## 应用信息
 
-- **包名**: `uno.skkk.oasis`
+- **包名**: `xiaoxin.oasis.next`
 - **版本号**: 2.0.0
 - **最低支持版本**: Android 7.0 (API 24)
 - **目标版本**: Android 15 (API 34)

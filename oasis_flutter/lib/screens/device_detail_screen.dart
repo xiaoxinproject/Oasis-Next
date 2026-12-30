@@ -80,6 +80,30 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
               title: Text(widget.device.name ?? '设备详情'),
               pinned: true,
               floating: false,
+              actions: [
+                Builder(
+                  builder: (ctx) {
+                    final info = DeviceCategoryHelper.detect(
+                      name: widget.device.name,
+                      location: widget.device.address?.detail,
+                    );
+                    final mins = info.defaultTimerMinutes ?? 15;
+                    return IconButton(
+                      tooltip: '开启 $mins 分钟提醒',
+                      icon: Icon(info.icon),
+                      onPressed: () {
+                        ctx.read<ReminderService>().startCountdown(
+                          label: '${info.label}（${widget.device.name ?? "设备"}）',
+                          minutes: mins,
+                        );
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          SnackBar(content: Text('已开启 $mins 分钟本地倒计时提醒')),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ],
             ),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(padding, 16, padding, 24),

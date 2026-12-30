@@ -133,6 +133,7 @@ class WaterMonitorService : Service() {
     private var worker: Thread? = null
 
     private var sessionToken = 0L
+    private var lastDeviceId: String = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -188,6 +189,7 @@ class WaterMonitorService : Service() {
     // ==================== 监测主流程 ====================
 
     private fun runMonitor(deviceId: String) {
+        lastDeviceId = deviceId
         Log.i(TAG, "monitor start did=$deviceId")
         try {
             val startedAt = System.currentTimeMillis()
@@ -323,16 +325,18 @@ class WaterMonitorService : Service() {
         val ratio = WidgetPrefs.millilitresPerYuan(this)
         val visible = WidgetPrefs.estimateVisible(this)
         val prefix = if (realLiters >= 0.1) "已出水 ${formatLitres(realLiters)} · " else ""
-        val text = prefix + consumption.completionText(ratio, visible)
-        finishWithMessage(getString(R.string.water_notification_done), text)
+        val balance = WidgetPrefs.lastBalance(this)
+        val balanceSuffix = if (balance.isNotEmpty()) " · 余额 ¥$balance" else ""
+        val text = prefix + consumption.completionText(ratio, visible) + balanceSuffix
+        finishWithMessage(getString(R.string.water_notification_done), text, includeRestart = true)
     }
 
-    private fun finishWithMessage(title: String, text: String) {
+    private fun finishWithMessage(title: String, text: String, includeRestart: Boolean = false) {
         if (cancelled) {
             finishSilently()
             return
         }
-        notifyResult(title, text)
+        notifyResult(title, text, includeRestart)
         finishSilently()
     }
 
@@ -343,9 +347,12 @@ class WaterMonitorService : Service() {
         stopSelf()
     }
 
-    private fun notifyResult(title: String, text: String) {
+    private fun notifyResult(title: String, text: String, includeRestart: Boolean = false) {
         val manager = getSystemService(NotificationManager::class.java) ?: return
-        manager.notify(RESULT_NOTIFICATION_ID, buildNotification(title, text, ongoing = false))
+        manager.notify(
+            RESULT_NOTIFICATION_ID,
+            buildNotification(title, text, ongoing = false, includeRestart = includeRestart),
+        )
     }
 
     private fun updateNotification(title: String, text: String) {
@@ -354,7 +361,7 @@ class WaterMonitorService : Service() {
         manager.notify(ONGOING_NOTIFICATION_ID, buildNotification(title, text, ongoing = true))
     }
 
-    private fun buildNotification(title: String, text: String, ongoing: Boolean): Notification {
+    private fun buildNotification(title: String, text: String, ongoing: Boolean, includeRestart: Boolean = false): Notification {
         val contentIntent = PendingIntent.getActivity(
             this,
             0,
@@ -375,7 +382,21 @@ class WaterMonitorService : Service() {
             .setOnlyAlertOnce(ongoing)
             .setPriority(NotificationCompat.PRIORITY_LOW)
 
-        if (ongoing) builder.setSilent(true)
+        if (ongoing) {
+            builder.setSilent(true)
+        } else if (includeRestart && lastDeviceId.isNotEmpty()) {
+            val restartIntent = Intent(this, OasisWidgetProvider::class.java).apply {
+                action = OasisWidgetProvider.ACTION_START
+                putExtra("extra_device_id", lastDeviceId)
+            }
+            val restartPending = PendingIntent.getBroadcast(
+                this,
+                402,
+                restartIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(R.drawable.ic_water_drop, "再来一次", restartPending)
+        }
         return builder.build()
     }
 

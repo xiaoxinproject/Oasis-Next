@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tobias/tobias.dart';
 import '../models/api_models.dart';
 import '../services/api_service.dart';
+import '../services/widget_service.dart';
 
 /// 钱包状态管理
 class WalletProvider with ChangeNotifier {
@@ -181,6 +182,7 @@ class WalletProvider with ChangeNotifier {
             print('  - totalBalance: ${_walletData!.totalBalance}');
           }
           print('所有钱包总余额: ${totalBalance}');
+          WidgetService.syncWalletBalance(totalBalance.toStringAsFixed(2));
           print('endpoint id: ${_endpointInfo?.id}');
           print('=======================');
         }

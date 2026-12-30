@@ -155,10 +155,49 @@ class _AccountsScreenState extends State<AccountsScreen> {
                         ),
                 ),
                 const SizedBox(height: 16),
-                FilledButton.tonalIcon(
-                  onPressed: _addAccount,
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('登录并保存新账号'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: _switching
+                            ? null
+                            : () async {
+                                setState(() => _switching = true);
+                                try {
+                                  final dp = context.read<DeviceProvider>();
+                                  final wp = context.read<WalletProvider>();
+                                  final sp = context.read<ScoreProvider>();
+                                  await Future.wait([
+                                    dp.fetchDevices(),
+                                    wp.fetchWalletBalance(),
+                                    sp.refresh(),
+                                  ]);
+                                  if (!mounted) return;
+                                  final scoreOk = sp.scoreAuthValid == true ? '正常' : '需重验';
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '巡检完成：用水端正常 · 积分端$scoreOk · 余额 ¥${wp.totalBalance.toStringAsFixed(2)}',
+                                      ),
+                                    ),
+                                  );
+                                } finally {
+                                  if (mounted) setState(() => _switching = false);
+                                }
+                              },
+                        icon: const Icon(Icons.verified_user_outlined),
+                        label: const Text('巡检当前账号'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _addAccount,
+                        icon: const Icon(Icons.add_rounded),
+                        label: const Text('添加新账号'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
