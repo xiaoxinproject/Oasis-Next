@@ -49,6 +49,26 @@ jobs:
             cp lib/config/score_secrets.example.dart lib/config/score_secrets.dart
           fi
 
+      - name: Restore release signing (if secrets provided)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/keystore.jks
+            {
+              echo "storeFile=$GITHUB_WORKSPACE/oasis_flutter/android/keystore.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > android/key.properties
+            echo "release signing restored"
+          else
+            echo "no signing secrets, falling back to debug signing"
+          fi
+
       - name: Build arm64-v8a Release APK
         run: |
           set +e
