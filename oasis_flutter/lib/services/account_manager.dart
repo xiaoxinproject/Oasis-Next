@@ -86,12 +86,12 @@ class AccountManager {
   }
 
   static Future<void> upsertCurrent(User user, String token) async {
-    if (token.isEmpty || user.phone.isEmpty) return;
+    if (token.isEmpty || (user.phone ?? '').isEmpty) return;
     final list = await loadAccounts();
-    final id = user.id.isNotEmpty ? user.id : user.phone;
+    final id = user.id.isNotEmpty ? user.id : (user.phone ?? '');
     final entry = SavedAccount(
       id: id,
-      phone: user.phone,
+      phone: user.phone ?? '',
       username: user.username,
       avatar: user.avatar,
       token: token,

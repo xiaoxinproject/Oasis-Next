@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../models/api_models.dart';
 import '../models/device_detail_models.dart';
 import '../services/api_service.dart';
+import '../services/device_category_helper.dart';
+import '../services/reminder_service.dart';
 
 /// 设备详情：实时运行状态与用水统计
 class DeviceDetailScreen extends StatefulWidget {

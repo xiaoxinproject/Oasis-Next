@@ -245,7 +245,7 @@ class ScoreProvider extends ChangeNotifier {
       return const ScoreSubmitResult(success: false, message: '账号信息未就绪，请先刷新');
     }
 
-    final beforeScore = _overview.score;
+    final beforeScore = _overview.validScore;
     _submitting = true;
     notifyListeners();
     ScoreSubmitResult result;
@@ -260,7 +260,7 @@ class ScoreProvider extends ChangeNotifier {
     int? verifiedDelta;
     if (result.success) {
       await refresh();
-      verifiedDelta = _overview.score - beforeScore;
+      verifiedDelta = _overview.validScore - beforeScore;
     }
 
     final finalMessage = (result.success && verifiedDelta != null && verifiedDelta <= 0)
