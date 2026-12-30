@@ -82,3 +82,4 @@ jobs:
           name: Oasis-Next v${{ steps.ver.outputs.version }}
           files: oasis_flutter/Oasis-Next-v${{ steps.ver.outputs.version }}-arm64.apk
           generate_release_notes: true
+# rerun
