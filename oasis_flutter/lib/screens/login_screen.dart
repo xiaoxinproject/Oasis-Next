@@ -45,28 +45,47 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _loadCaptcha() async {
     setState(() => _loadingCaptcha = true);
 
-    try {
-      _captchaS = Random().nextDouble();
-      final r = DateTime.now().millisecondsSinceEpoch;
+    Object? lastError;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        _captchaS = Random().nextDouble();
+        final r = DateTime.now().millisecondsSinceEpoch;
 
-      final tempApiService = ApiService();
-      final response = await tempApiService.getCaptcha(_captchaS, r);
+        final tempApiService = ApiService();
+        final response = await tempApiService.getCaptcha(_captchaS, r);
 
-      if (!mounted) return;
-      if (response.statusCode == 200 && response.data != null) {
-        setState(() {
-          _captchaImage = Uint8List.fromList(response.data as List<int>);
-          _loadingCaptcha = false;
-        });
-      } else {
-        setState(() => _loadingCaptcha = false);
-        _showMessage('加载验证码失败');
+        if (!mounted) return;
+        if (response.statusCode == 200 && response.data != null) {
+          setState(() {
+            _captchaImage = Uint8List.fromList(response.data as List<int>);
+            _loadingCaptcha = false;
+          });
+          return;
+        }
+        lastError = 'HTTP ${response.statusCode}';
+      } catch (e) {
+        lastError = e;
       }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _loadingCaptcha = false);
-      _showMessage('加载验证码失败: $e');
+
+      if (attempt < 2) {
+        await Future.delayed(Duration(milliseconds: 800 * (attempt + 1)));
+        if (!mounted) return;
+      }
     }
+
+    if (!mounted) return;
+    setState(() => _loadingCaptcha = false);
+    final errText = lastError?.toString() ?? '';
+    final isDnsOrNet = errText.contains('Failed host lookup') ||
+        errText.contains('SocketException') ||
+        errText.contains('connection error') ||
+        errText.contains('errno = 7') ||
+        errText.contains('Network is unreachable');
+    _showMessage(
+      isDnsOrNet
+          ? '网络暂不可用，请检查联网权限后点击刷新'
+          : '验证码加载失败，请点击刷新重试',
+    );
   }
 
   void _startCountdown() {
@@ -225,7 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     controller: _captchaController,
                                     textInputAction: TextInputAction.next,
                                     decoration: const InputDecoration(
-                                      labelText: '图形验证码',
+                                      labelText: '验证码',
                                       prefixIcon:
                                           Icon(Icons.verified_user_outlined),
                                     ),
@@ -316,7 +335,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     textInputAction: TextInputAction.done,
                                     onFieldSubmitted: (_) => _login(),
                                     decoration: const InputDecoration(
-                                      labelText: '短信验证码',
+                                      labelText: '短信码',
                                       prefixIcon: Icon(Icons.sms_outlined),
                                     ),
                                     validator: (value) {

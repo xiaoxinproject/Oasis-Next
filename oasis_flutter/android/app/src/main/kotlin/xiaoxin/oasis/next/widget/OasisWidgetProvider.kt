@@ -178,11 +178,26 @@ class OasisWidgetProvider : AppWidgetProvider() {
                     nextIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
-                views.setOnClickPendingIntent(R.id.dots_container, nextPending)
+                // 全覆盖绑定：确保设备名称、副标题、槽位容器、上下留白与圆点任意位置均可切换设备
+                views.setOnClickPendingIntent(R.id.device_switch_area, nextPending)
                 views.setOnClickPendingIntent(R.id.device_flipper, nextPending)
+                views.setOnClickPendingIntent(R.id.device_slot_0, nextPending)
+                views.setOnClickPendingIntent(R.id.device_slot_1, nextPending)
+                views.setOnClickPendingIntent(R.id.device_title_0, nextPending)
+                views.setOnClickPendingIntent(R.id.device_subtitle_0, nextPending)
+                views.setOnClickPendingIntent(R.id.device_title_1, nextPending)
+                views.setOnClickPendingIntent(R.id.device_subtitle_1, nextPending)
+                views.setOnClickPendingIntent(R.id.dots_container, nextPending)
             } else {
                 views.setViewVisibility(R.id.dots_container, View.GONE)
+                views.setOnClickPendingIntent(R.id.device_switch_area, openAppPending)
                 views.setOnClickPendingIntent(R.id.device_flipper, openAppPending)
+                views.setOnClickPendingIntent(R.id.device_slot_0, openAppPending)
+                views.setOnClickPendingIntent(R.id.device_slot_1, openAppPending)
+                views.setOnClickPendingIntent(R.id.device_title_0, openAppPending)
+                views.setOnClickPendingIntent(R.id.device_subtitle_0, openAppPending)
+                views.setOnClickPendingIntent(R.id.device_title_1, openAppPending)
+                views.setOnClickPendingIntent(R.id.device_subtitle_1, openAppPending)
             }
 
             // 5. 右侧动作按钮（启动 / 防误触二次确认 / 停止）
