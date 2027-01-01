@@ -3,7 +3,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -15,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "xiaoxin.oasis.next"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "xiaoxin.oasis.next"
@@ -62,10 +61,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
-    }
-
-    kotlinOptions {
-        jvmTarget = "21"
     }
 
     buildFeatures {
