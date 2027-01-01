@@ -32,7 +32,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import xiaoxin.oasis.next.state.OasisUiState
 import xiaoxin.oasis.next.state.OasisViewModel
@@ -109,7 +109,7 @@ fun SettingsScreen(viewModel: OasisViewModel, state: OasisUiState) {
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    SuperSwitch(
+                    SwitchPreference(
                         title = "OLED 纯黑深色",
                         checked = state.themeConfig.amoledDark,
                         onCheckedChange = { v -> viewModel.updateTheme { it.copy(amoledDark = v) } },
@@ -129,7 +129,7 @@ fun SettingsScreen(viewModel: OasisViewModel, state: OasisUiState) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(8.dp))
-                    SuperSwitch(
+                    SwitchPreference(
                         title = "小组件防误触（3秒双击启动）",
                         checked = state.antiMisclick,
                         onCheckedChange = { viewModel.setAntiMisclick(it) },
@@ -142,7 +142,7 @@ fun SettingsScreen(viewModel: OasisViewModel, state: OasisUiState) {
                 OasisCard(modifier = Modifier.fillMaxWidth()) {
                     Text("余额预警", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
-                    SuperSwitch(
+                    SwitchPreference(
                         title = "低余额通知（低于 ¥${"%.1f".format(state.lowBalanceThreshold)}）",
                         checked = state.lowBalanceEnabled,
                         onCheckedChange = { viewModel.setLowBalance(it, state.lowBalanceThreshold) },

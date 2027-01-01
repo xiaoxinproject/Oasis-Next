@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import xiaoxin.oasis.next.state.OasisUiState
@@ -59,11 +60,16 @@ fun HomeScreen(viewModel: OasisViewModel, state: OasisUiState) {
 
     Scaffold(
         bottomBar = {
-            NavigationBar(
-                items = items,
-                selected = selectedTab,
-                onClick = { selectedTab = it },
-            )
+            NavigationBar {
+                items.forEachIndexed { index, item ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = item.icon,
+                        label = item.label,
+                    )
+                }
+            }
         },
     ) { innerPadding: PaddingValues ->
         Box(
