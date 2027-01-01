@@ -86,7 +86,7 @@ fun LoginScreen(viewModel: OasisViewModel, state: OasisUiState) {
                     TextField(
                         value = captcha,
                         onValueChange = { captcha = it },
-                        label = "图形验证码",
+                        label = "验证码",
                         modifier = Modifier.weight(1f),
                     )
                     Box(
@@ -119,7 +119,7 @@ fun LoginScreen(viewModel: OasisViewModel, state: OasisUiState) {
                     TextField(
                         value = smsCode,
                         onValueChange = { smsCode = it },
-                        label = "短信验证码",
+                        label = "短信码",
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(

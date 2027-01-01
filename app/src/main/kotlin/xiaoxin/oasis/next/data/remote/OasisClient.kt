@@ -3,7 +3,10 @@ package xiaoxin.oasis.next.data.remote
 import java.io.BufferedReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
+import java.net.ConnectException
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.nio.charset.StandardCharsets
 import org.json.JSONArray
 import org.json.JSONObject
@@ -55,60 +58,83 @@ class OasisClient(private val prefs: AppPrefs) {
         }
     }
 
+    private fun friendlyNetworkError(e: Exception): String = when (e) {
+        is UnknownHostException, is ConnectException -> "网络暂不可用，请检查联网权限或稍后重试"
+        is SocketTimeoutException -> "连接超时，请检查网络后重试"
+        else -> e.message?.takeIf { it.length <= 60 } ?: "网络异常，请稍后重试"
+    }
+
     private fun requestJson(
         method: String,
         path: String,
         body: JSONObject? = null,
         includeAuth: Boolean = true,
     ): ApiResult<JSONObject> {
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL(BASE_URL + path.trimStart('/')).openConnection() as HttpURLConnection).apply {
-                requestMethod = method
-                connectTimeout = TIMEOUT_MS
-                readTimeout = TIMEOUT_MS
-                applyHeaders(this, includeAuth)
-                if (body != null) {
-                    doOutput = true
-                    OutputStreamWriter(outputStream, StandardCharsets.UTF_8).use {
-                        it.write(body.toString())
+        var lastError: Exception? = null
+        for (attempt in 0 until 3) {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL(BASE_URL + path.trimStart('/')).openConnection() as HttpURLConnection).apply {
+                    requestMethod = method
+                    connectTimeout = TIMEOUT_MS
+                    readTimeout = TIMEOUT_MS
+                    applyHeaders(this, includeAuth)
+                    if (body != null) {
+                        doOutput = true
+                        OutputStreamWriter(outputStream, StandardCharsets.UTF_8).use {
+                            it.write(body.toString())
+                        }
                     }
                 }
+                updateServerOffset(conn)
+                val status = conn.responseCode
+                val stream = if (status in 200..299) conn.inputStream else conn.errorStream
+                val text = stream?.bufferedReader()?.use(BufferedReader::readText).orEmpty()
+                if (status !in 200..299) {
+                    return ApiResult(false, status, "网络请求失败（$status）")
+                }
+                val json = JSONObject(text)
+                val code = json.optInt("code", -1)
+                val msg = json.optString("msg", "")
+                return ApiResult(code == 0, code, msg, json)
+            } catch (e: Exception) {
+                lastError = e
+                val retryable = e is UnknownHostException || e is ConnectException || e is SocketTimeoutException
+                if (!retryable || attempt == 2) {
+                    return ApiResult(false, -1, friendlyNetworkError(e))
+                }
+                runCatching { Thread.sleep(700L * (attempt + 1)) }
+            } finally {
+                conn?.disconnect()
             }
-            updateServerOffset(conn)
-            val status = conn.responseCode
-            val stream = if (status in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader()?.use(BufferedReader::readText).orEmpty()
-            if (status !in 200..299) {
-                return ApiResult(false, status, "网络请求失败（$status）")
-            }
-            val json = JSONObject(text)
-            val code = json.optInt("code", -1)
-            val msg = json.optString("msg", "")
-            ApiResult(code == 0, code, msg, json)
-        } catch (e: Exception) {
-            ApiResult(false, -1, e.message ?: "网络异常")
-        } finally {
-            conn?.disconnect()
         }
+        return ApiResult(false, -1, lastError?.let { friendlyNetworkError(it) } ?: "网络异常，请稍后重试")
     }
 
     fun fetchCaptcha(scale: Double = 2.0, random: Int = 1234): ByteArray? {
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL("${BASE_URL}acc/captcha?s=$scale&r=$random").openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = TIMEOUT_MS
-                readTimeout = TIMEOUT_MS
-                applyHeaders(this, includeAuth = false)
+        for (attempt in 0 until 3) {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL("${BASE_URL}acc/captcha?s=$scale&r=$random").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = TIMEOUT_MS
+                    readTimeout = TIMEOUT_MS
+                    applyHeaders(this, includeAuth = false)
+                }
+                updateServerOffset(conn)
+                if (conn.responseCode in 200..299) return conn.inputStream.readBytes()
+                return null
+            } catch (e: Exception) {
+                if (attempt < 2 && (e is UnknownHostException || e is ConnectException || e is SocketTimeoutException)) {
+                    runCatching { Thread.sleep(700L * (attempt + 1)) }
+                } else {
+                    return null
+                }
+            } finally {
+                conn?.disconnect()
             }
-            updateServerOffset(conn)
-            if (conn.responseCode in 200..299) conn.inputStream.readBytes() else null
-        } catch (_: Exception) {
-            null
-        } finally {
-            conn?.disconnect()
         }
+        return null
     }
 
     fun sendSmsCode(phone: String, captcha: String): ApiResult<Unit> {
