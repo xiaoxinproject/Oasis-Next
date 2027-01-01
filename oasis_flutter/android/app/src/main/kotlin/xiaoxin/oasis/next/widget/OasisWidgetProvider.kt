@@ -143,6 +143,9 @@ class OasisWidgetProvider : AppWidgetProvider() {
             bindSlotText(views, targetSlot, device.name, subtitleText, titleColor, subtitleColor)
             if (animateSwitch) {
                 views.showNext(R.id.device_flipper)
+            } else {
+                // 非动画刷新时强制对齐当前槽位，防止桌面重建 RemoteViews 后显示旧槽位或空白
+                views.setInt(R.id.device_flipper, "setDisplayedChild", targetSlot)
             }
 
             // 4. 极简圆点指示器（仅多设备时显示）
@@ -151,9 +154,9 @@ class OasisWidgetProvider : AppWidgetProvider() {
                 val dotCount = devices.size.coerceAtMost(3)
                 val activeDotIdx = if (devices.size <= 3) activeIdx else (activeIdx % 3)
                 val inactiveDotColor = if (theme.isDark) {
-                    Color.parseColor("#475569")
+                    Color.parseColor("#64748B")
                 } else {
-                    Color.parseColor("#CBD5E1")
+                    Color.parseColor("#94A3B8")
                 }
                 val dotIds = intArrayOf(R.id.dot_0, R.id.dot_1, R.id.dot_2)
                 for (i in dotIds.indices) {

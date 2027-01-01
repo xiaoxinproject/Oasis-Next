@@ -72,7 +72,7 @@
         <!-- 桌面小部件：接水控制 -->
         <receiver
             android:name=".widget.OasisWidgetProvider"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
