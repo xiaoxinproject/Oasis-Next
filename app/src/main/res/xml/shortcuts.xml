@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="pin_water_widget"
+        android:shortcutLongLabel="@string/shortcut_pin_widget_long"
+        android:shortcutShortLabel="@string/shortcut_pin_widget_short">
+        <intent
+            android:action="xiaoxin.oasis.next.ACTION_PIN_WIDGET"
+            android:targetClass="xiaoxin.oasis.next.MainActivity"
+            android:targetPackage="xiaoxin.oasis.next" />
+    </shortcut>
+</shortcuts>

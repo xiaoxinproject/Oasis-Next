@@ -4,7 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'oasis_flutter/**'
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
       - '.github/workflows/build-release.yml'
   workflow_dispatch:
 
@@ -18,9 +22,6 @@ concurrency:
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: oasis_flutter
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,23 +32,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          flutter-version: '3.35.7'
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Restore score_secrets.dart (if provided)
-        run: |
-          if [ -n "${{ secrets.SCORE_SECRETS_DART }}" ]; then
-            printf '%s\n' "${{ secrets.SCORE_SECRETS_DART }}" > lib/config/score_secrets.dart
-          elif [ ! -f lib/config/score_secrets.dart ]; then
-            cp lib/config/score_secrets.example.dart lib/config/score_secrets.dart
-          fi
+          gradle-version: '8.11.1'
 
       - name: Restore release signing (if secrets provided)
         env:
@@ -57,13 +45,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > android/keystore.jks
+            echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
             {
-              echo "storeFile=$GITHUB_WORKSPACE/oasis_flutter/android/keystore.jks"
+              echo "storeFile=$GITHUB_WORKSPACE/keystore.jks"
               echo "storePassword=$KEYSTORE_PASSWORD"
               echo "keyAlias=$KEY_ALIAS"
               echo "keyPassword=$KEY_PASSWORD"
-            } > android/key.properties
+            } > key.properties
             echo "release signing restored"
           else
             echo "no signing secrets, falling back to debug signing"
@@ -72,7 +60,7 @@ jobs:
       - name: Build arm64-v8a Release APK
         run: |
           set +e
-          flutter build apk --release --target-platform android-arm64 > build.log 2>&1
+          gradle :app:assembleRelease --no-daemon > build.log 2>&1
           CODE=$?
           tail -60 build.log
           if [ $CODE -ne 0 ]; then
@@ -85,14 +73,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: oasis_flutter/build.log
+          path: build.log
 
       - name: Read version
         id: ver
         run: |
-          V=$(grep '^version:' pubspec.yaml | sed 's/version: *//' | cut -d+ -f1)
+          V=$(grep 'versionName' app/build.gradle.kts | head -1 | sed 's/.*"\(.*\)".*/\1/')
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          cp build/app/outputs/flutter-apk/app-release.apk "Oasis-Next-v$V-arm64.apk"
+          cp app/build/outputs/apk/release/app-release.apk "Oasis-Next-v$V-arm64.apk"
           ls -lh "Oasis-Next-v$V-arm64.apk"
 
       - name: Publish Release
@@ -100,6 +88,5 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.version }}
           name: Oasis-Next v${{ steps.ver.outputs.version }}
-          files: oasis_flutter/Oasis-Next-v${{ steps.ver.outputs.version }}-arm64.apk
+          files: Oasis-Next-v${{ steps.ver.outputs.version }}-arm64.apk
           generate_release_notes: true
-# rerun
